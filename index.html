@@ -2119,7 +2119,7 @@ function vRank(w){
 function parseWords(txt){
   let s=String(txt).toLowerCase().replace(/ё/g,'е').replace(/[.,!?;:"«»]/g,' ').replace(/-/g,' ');
   // «9s», «10o», «7с» — цифра с буквой масти слитно
-  s=s.replace(/[\/\\]/g,' ').replace(/(\d)([soсо])(?=$|[^a-zа-я])/g,'$1 $2').replace(/([akqj])(\d)/g,'$1 $2').replace(/(\d)([akqj])/g,'$1 $2');
+  s=s.replace(/[\/\\]/g,' ').replace(/(\d)([soсо])(?=$|[^a-zа-я])/g,'$1 $2').replace(/(^|[^a-zа-я])([akqjtакт])(\d)/g,'$1$2 $3').replace(/(\d)([akqj])/g,'$1 $2');
   // «AKs», «A K s», «T9o» слитно
   s=s.replace(/\b([akqjt2-9])([akqjt2-9])([so])?\b/g,'$1 $2 $3');
   let w=s.split(/\s+/).filter(Boolean);
@@ -2215,7 +2215,11 @@ function handle(text){
     if(suit&&!q.hand){go(pend.table,pend.hand+suit);pend=null;return;}pend=null;}
   if(/главн|домой|назад|чарт|home/i.test(text)){pend=null;say('<b>Главная</b>');if(location.hash)location.hash='';return;}
   const cur=decodeURIComponent(location.hash.slice(1)),ch=cur.replace('~d','');
-  const low=text.toLowerCase().replace(/ё/g,'е');
+  let low=text.toLowerCase().replace(/ё/g,'е');
+  // «6 7 s не я», «а8 с я», «не я туз дама с»: рука + чья таблица в одной фразе
+  {const m=low.match(/(^|[\s.,!?;:])(не\s*я|я)(?=$|[\s.,!?;:])/);
+   if(m){const rest=(low.slice(0,m.index)+' '+low.slice(m.index+m[0].length)).trim();const q=rest?parseVoice(rest):null;
+     if(q&&q.hand){const t=/не/.test(m[2])?2:1;if(q.needSuit){pend={table:t,hand:q.hand};say(`«${esc2(text)}» — одномастные или разномастные?`);return;}go(t,q.hand);return;}}}
   if(ch&&/не\s*я|переключ|друг|смени|switch/.test(low)){go(cur.endsWith('~d')?1:2,ch);return;}
   const isMe=/^[\s.,!]*я[\s.,!]*$/.test(low);
   if(ch&&isMe){go(1,ch);return;}
