@@ -2120,11 +2120,13 @@ function parseWords(txt){
   const T1=['1','один','одна','одну','первая','первую','первый','раз','опен','open','уно','uno','una','уна'],T2=['2','два','две','вторая','вторую','второй','дос','dos'];
   // номер таблицы — первое слово (можно «таблица 2»)
   if(w[0]&&/^табл/.test(w[0]))w.shift();
+  // слитные цифры: «109» = 10 9, «98» = 9 8, «1098» = 10 9 8 (первое слово — номер таблицы, его не трогаем)
+  w=w.flatMap((x,i)=>(/^\d{2,}$/.test(x)&&!(i==0&&/^[12]$/.test(x)))?x.replace(/10/g,' 10 ').trim().split(/\s+/).flatMap(y=>y=='10'?[y]:y.split('')):[x]);
   if(w.length){if(T1.includes(w[0])||/^перв/.test(w[0])){table=1;w.shift();}else if((w.length>1&&T2.includes(w[0]))||/^втор/.test(w[0])){table=2;w.shift();}}
   let suit=null,pair=false,unk=0;const ranks=[];
   for(const x of w){
-    if(/^разно|^офс|^off|^o$|^о$/.test(x)){suit='o';continue;}
-    if(/одномаст|^масти|^мастн|^suit|^сьют|^s$|^с$/.test(x)){suit='s';continue;}
+    if(/^разно|^офс|^off|^o$|^о$|^оу$|^ou$/.test(x)){suit='o';continue;}
+    if(/одномаст|^масти|^мастн|^suit|^сьют|^s$|^с$|^эс$|^ес$|^es$/.test(x)){suit='s';continue;}
     if(/^пар|^карман|^pocket|^pair/.test(x)){pair=true;continue;}
     const r=vRank(x);if(r)ranks.push(r);else unk++;
   }
