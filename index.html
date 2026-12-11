@@ -282,8 +282,8 @@ table.mt td{padding:2px}
 <header class="wrap"><a class="home" href="#">Шпаргалка по руке</a><form id="vform" class="vform" autocomplete="off"><input id="vin" type="search" enterkeyhint="go" placeholder="2 туз дама с" aria-label="Рука: номер таблицы и рука"></form><span class="vst" id="vst"></span><button class="mic" id="mic" hidden title="Голос: нажми или пробел, скажи номер таблицы и руку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micl">Голос</span></button></header>
 <main class="wrap">
   <div class="stk" id="stk"></div>
-  <section class="view chartv only1" id="vchart">
-    <div class="tabsw" role="tablist"><button data-tab="1" aria-pressed="true">1 · Open</button><button data-tab="2" aria-pressed="false">2 · Против Open</button></div>
+  <section class="view chartv only2" id="vchart">
+    <div class="tabsw" role="tablist"><button data-tab="2" aria-pressed="true">Против Open</button><button data-tab="1" aria-pressed="false">Я Open</button></div>
     <div id="t1box"><h2 class="ct">Open — первый рейз</h2><div id="ofil" class="dfil"></div><div class="grid" id="grid"></div><div class="seatleg" id="seatleg"></div>
     <p class="hint" id="ohint"></p></div>
     <div id="t2box"><h2 class="ct">Против Open — Call или 3bet</h2><div id="dfil" class="dfil"></div><div class="grid" id="grid2"></div><div class="seatleg" id="seatleg2"></div>
@@ -2170,6 +2170,8 @@ function parseGlued(txt){
       // одиночные буквы: «а» = туз, «к» = король — только перед следующим словом или в начале
       if((c==='а'||c==='a')&&ranks.length<2)best={kind:'r',val:'A',len:1};
       else if((c==='к'||c==='k')&&ranks.length<2)best={kind:'r',val:'K',len:1};
+      else if(ranks.length<2&&s.startsWith('10',i))best={kind:'r',val:'T',len:2};
+      else if(ranks.length<2&&/[qjt2-9]/.test(c))best={kind:'r',val:c.toUpperCase(),len:1};
       else if(i===s.length-1&&ranks.length>=1&&(c==='с'||c==='s'))best={kind:'s',val:'s',len:1};
       else if(i===s.length-1&&ranks.length>=1&&(c==='о'||c==='o'||c==='0'))best={kind:'s',val:'o',len:1};
     }
@@ -2190,6 +2192,7 @@ function parseCompact(txt){
   return {table:m[1]?+m[1]:null,hand,nr:2,needSuit:hand.length==2&&a!==b};
 }
 function parseVoice(txt){
+  txt=String(txt).replace(/c(?![a-z])/gi,'s'); // латинская C = s (AKC)
   const cp=parseCompact(txt);if(cp)return cp;
   const a=parseWords(txt),b=parseGlued(txt);
   if(b.hand&&(b.nr>a.nr||!a.hand||(b.nr==a.nr&&b.hand.length>a.hand.length)))return b;
@@ -2198,7 +2201,7 @@ function parseVoice(txt){
 }
 
 const mic=document.getElementById('mic'),vst=document.getElementById('vst'),micl=document.getElementById('micl');
-let want=false,eng=null,kind=null,buf='',tm=null,pend=null,rec=null,ptab=null,curTab=1;
+let want=false,eng=null,kind=null,buf='',tm=null,pend=null,rec=null,ptab=null,curTab=2;
 function setTab(t){curTab=t;const v=document.getElementById('vchart');v.classList.toggle('only1',t==1);v.classList.toggle('only2',t==2);
   document.querySelectorAll('.tabsw [data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab==t)));window.scrollTo(0,0);}
 document.addEventListener('click',e=>{const b=e.target.closest('.tabsw [data-tab]');if(b)setTab(+b.dataset.tab);});
@@ -2236,8 +2239,8 @@ function handle(text){
   if(!p.hand&&p.table&&!p.nr){ptab=p.table;say(`<b>Таблица ${p.table}</b> — назови руку`);return;}
   ptab=null;
   if(!p.hand){say(`Не поняла: «${esc2(text)}». Скажи: «2 туз двойка разномастные»`);return;}
-  if(p.needSuit){pend={table:p.table||1,hand:p.hand};say(`«${esc2(text)}» — одномастные или разномастные?`);return;}
-  go(p.table||1,p.hand);
+  if(p.needSuit){pend={table:p.table||2,hand:p.hand};say(`«${esc2(text)}» — одномастные или разномастные?`);return;}
+  go(p.table||2,p.hand);
 }
 function feed(t){buf+=' '+t;clearTimeout(tm);tm=setTimeout(()=>{const x=buf;buf='';handle(x);},800);}
 function initWeb(){
