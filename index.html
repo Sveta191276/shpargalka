@@ -2269,7 +2269,6 @@ function handle(text){
   if(ch&&!p.hand&&p.table&&!p.nr){go(p.table,ch);return;}
   if(!ch&&!p.hand&&p.table&&!p.nr){setTab(p.table);say(`<b>Таблица ${p.table}</b>`);return;}
   if(!p.table&&ptab)p.table=ptab;
-  if(!p.table&&!ch)p.table=curTab;
   if(!p.hand&&p.table&&!p.nr){ptab=p.table;say(`<b>Таблица ${p.table}</b> — назови руку`);return;}
   ptab=null;
   if(!p.hand){say(`Не поняла: «${esc2(text)}». Скажи: «2 туз двойка разномастные»`);return;}
