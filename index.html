@@ -2133,8 +2133,8 @@ function parseWords(txt){
   if(w.length){if(T1.includes(w[0])||/^перв/.test(w[0])){table=1;w.shift();}else if((w.length>1&&T2.includes(w[0]))||/^втор/.test(w[0])){table=2;w.shift();}}
   let suit=null,pair=false,unk=0;const ranks=[];
   for(const x of w){
-    if(/^разно|^офс|^оф|^off|^o$|^о$|^оу$|^ou$|^0$|^ноль$|^oh$/.test(x)){suit='o';continue;}
-    if(/одномаст|^масти|^мастн|^suit|^сьют|^s$|^с$|^эс$|^ес$|^es$/.test(x)){suit='s';continue;}
+    if(/^разно|^офс|^оф|^off|^o$|^о$|^оу$|^ou$|^0$|^ноль$|^oh$|^нет$|^по$/.test(x)){suit='o';continue;}
+    if(/одномаст|^масти|^мастн|^suit|^сьют|^s$|^с$|^эс$|^ес$|^es$|^да$/.test(x)){suit='s';continue;}
     if(/^пар|^карман|^pocket|^pair/.test(x)){pair=true;continue;}
     if(/^охот/.test(x)){if(ranks[ranks.length-1]!=='A')ranks.push('A');ranks.push('J');continue;}
     const r=vRank(x);if(r)ranks.push(r);else unk++;
@@ -2191,7 +2191,14 @@ function parseCompact(txt){
   const hand=a===b?a+a:o[0]+o[1]+(m[4]||'');
   return {table:m[1]?+m[1]:null,hand,nr:2,needSuit:hand.length==2&&a!==b};
 }
+// слова, которые диктовка пишет вместо карт (собраны по фразам Светы)
+const VALIAS=[['до скорой','туз король'],['доскорой','туз король'],['тоска','туз король'],['тоску','туз король'],['арка','туз король о'],['oka','туз король'],['ока','туз король'],
+  ['хо','хота'],['tooth','туз'],['тус','туз'],['ты','т'],['тт','т т'],['tt','т т']];
+function vAlias(t){let x=' '+String(t).toLowerCase().replace(/ё/g,'е')+' ';
+  for(const [w,r] of VALIAS)x=x.replace(new RegExp('(^|[^a-zа-я])'+w+'(?=$|[^a-zа-я])','g'),'$1'+r);
+  return x.trim();}
 function parseVoice(txt){
+  txt=vAlias(txt);
   txt=String(txt).replace(/c(?![a-z])/gi,'s'); // латинская C = s (AKC)
   const cp=parseCompact(txt);if(cp)return cp;
   const a=parseWords(txt),b=parseGlued(txt);
@@ -2216,8 +2223,11 @@ function go(table,hand){
 function handle(text){
   text=text.trim();if(!text)return;
   if(pend){const q=parseVoice('1 '+text),low=text.toLowerCase();
-    const suit=/разно|офс|off/.test(low)?'o':/маст|suit|сьют/.test(low)?'s':null;
-    if(suit&&!q.hand){go(pend.table,pend.hand+suit);pend=null;return;}pend=null;}
+    const tk=low.replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).filter(Boolean);
+    const isO=x=>/^нет$|^неа$|^разно|^офс|^оф|^off|^o$|^о$|^оу$|^0$|^по$|^ноль$/.test(x),isS=x=>/^да$|^ага$|одномаст|^масти|^мастн|^suit|^сьют|^s$|^с$|^эс$|^ес$/.test(x);
+    const suit=tk.some(isO)?'o':tk.some(isS)?'s':null;
+    const filler=x=>isO(x)||isS(x)||/^(это|они|она|оно|ну|конечно|так|точно|карты)$/.test(x);
+    if(suit&&(!q.hand||tk.every(filler))){go(pend.table,pend.hand+suit);pend=null;return;}pend=null;}
   if(/главн|домой|назад|чарт|home/i.test(text)){pend=null;say('<b>Главная</b>');if(location.hash)location.hash='';return;}
   const cur=decodeURIComponent(location.hash.slice(1)),ch=cur.replace('~d','');
   let low=text.toLowerCase().replace(/ё/g,'е');
