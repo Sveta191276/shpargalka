@@ -2230,9 +2230,17 @@ function handle(text){
     const suit=tk.some(isO)?'o':tk.some(isS)?'s':null;
     const filler=x=>isO(x)||isS(x)||/^(это|они|она|оно|ну|конечно|так|точно|карты)$/.test(x);
     if(suit&&(!q.hand||tk.every(filler))){go(pend.table,pend.hand+suit);pend=null;return;}pend=null;}
-  if(/главн|домой|назад|чарт|home/i.test(text)){pend=null;say('<b>Главная</b>');if(location.hash)location.hash='';return;}
+  {const l=text.toLowerCase().replace(/ё/g,'е');
+   if(/^[\s,.!]*(еще\s+)?(ниже|вниз|дальше|листай|abajo)[\s,.!]*$/.test(l)){pend=null;window.scrollBy({top:Math.round(innerHeight*.7),behavior:'smooth'});say('↓');return;}
+   if(/^[\s,.!]*(еще\s+)?(выше|вверх|arriba)[\s,.!]*$/.test(l)){pend=null;window.scrollBy({top:-Math.round(innerHeight*.7),behavior:'smooth'});say('↑');return;}
+   if(/^[\s,.!]*(наверх|в начало|в самый верх)[\s,.!]*$/.test(l)){pend=null;window.scrollTo({top:0,behavior:'smooth'});say('⇡');return;}
+   if(/^[\s,.!]*(в конец|в самый низ)[\s,.!]*$/.test(l)){pend=null;window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});say('⇣');return;}}
+  if(/главн|домой|назад|чарт|home|inicio|casa|atr[aá]s/i.test(text)){pend=null;say('<b>Главная</b>');if(location.hash)location.hash='';return;}
   const cur=decodeURIComponent(location.hash.slice(1)),ch=cur.replace('~d','');
   let low=text.toLowerCase().replace(/ё/g,'е');
+  // латиницей/по-испански (диктовка на испанской клавиатуре): ya, yo = «я»; ne ya, no yo = «не я»
+  low=(' '+low+' ').replace(/(^|[^a-zа-я])(ne\s*ya|nella|neya|niya|nía|nia|no\s*yo|noyo)(?=$|[^a-zа-я])/g,'$1не я').replace(/(^|[^a-zа-я])(ya|yo|ia)(?=$|[^a-zа-я])/g,'$1я').trim();
+  text=low;
   // «6 7 s не я», «а8 с я», «не я туз дама с»: рука + чья таблица в одной фразе
   {const m=low.match(/(^|[\s.,!?;:\-–—])(не[\s\-]*я|я)(?=$|[\s.,!?;:\-–—])/);
    if(m){const rest=(low.slice(0,m.index)+' '+low.slice(m.index+m[0].length)).trim();const q=rest?parseVoice(rest):null;
