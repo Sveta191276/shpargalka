@@ -2202,7 +2202,11 @@ function handle(text){
     const suit=/разно|офс|off/.test(low)?'o':/маст|suit|сьют/.test(low)?'s':null;
     if(suit&&!q.hand){go(pend.table,pend.hand+suit);pend=null;return;}pend=null;}
   if(/главн|домой|назад|чарт|home/i.test(text)){pend=null;say('<b>Главная</b>');if(location.hash)location.hash='';return;}
+  const cur=decodeURIComponent(location.hash.slice(1)),ch=cur.replace('~d','');
+  const low=text.toLowerCase().replace(/ё/g,'е');
+  if(ch&&/не\s*я|переключ|друг|смени|switch/.test(low)){go(cur.endsWith('~d')?1:2,ch);return;}
   const p=parseVoice(text);
+  if(ch&&!p.hand&&p.table&&!p.nr){go(p.table,ch);return;}
   if(!p.table&&ptab)p.table=ptab;
   if(!p.hand&&p.table&&!p.nr){ptab=p.table;say(`<b>Таблица ${p.table}</b> — назови руку`);return;}
   ptab=null;
