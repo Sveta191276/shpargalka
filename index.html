@@ -27,6 +27,10 @@ header.wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mic.on{background:#e53935;border-color:#e53935;color:#fff}
 .mic.on svg{animation:micp 1.2s ease-in-out infinite}
 @keyframes micp{50%{opacity:.45}}
+.tabsw{display:none}
+@media(max-width:700px){.tabsw{display:flex;gap:6px;grid-column:1/-1}.tabsw button{flex:1;appearance:none;border:1.5px solid var(--line,#d5ddd9);background:var(--bg,#fff);color:inherit;font:600 14px Inter,sans-serif;border-radius:999px;padding:7px 10px;cursor:pointer}
+.tabsw button[aria-pressed=true]{background:#0f4c3a;border-color:#0f4c3a;color:#fff}
+#vchart.only1 #t2box,#vchart.only2 #t1box{display:none}}
 .vform{flex:0 1 220px;min-width:0}
 .vform input{width:100%;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font:500 16px Inter,sans-serif;border-radius:999px;padding:6px 14px;min-height:34px;outline:none}
 .vform input::placeholder{color:rgba(255,255,255,.55)}
@@ -278,10 +282,11 @@ table.mt td{padding:2px}
 <header class="wrap"><a class="home" href="#">Шпаргалка по руке</a><form id="vform" class="vform" autocomplete="off"><input id="vin" type="search" enterkeyhint="go" placeholder="2 туз дама с" aria-label="Рука: номер таблицы и рука"></form><span class="vst" id="vst"></span><button class="mic" id="mic" hidden title="Голос: нажми или пробел, скажи номер таблицы и руку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micl">Голос</span></button></header>
 <main class="wrap">
   <div class="stk" id="stk"></div>
-  <section class="view chartv" id="vchart">
-    <div><h2 class="ct">Open — первый рейз</h2><div id="ofil" class="dfil"></div><div class="grid" id="grid"></div><div class="seatleg" id="seatleg"></div>
+  <section class="view chartv only1" id="vchart">
+    <div class="tabsw" role="tablist"><button data-tab="1" aria-pressed="true">1 · Open</button><button data-tab="2" aria-pressed="false">2 · Против Open</button></div>
+    <div id="t1box"><h2 class="ct">Open — первый рейз</h2><div id="ofil" class="dfil"></div><div class="grid" id="grid"></div><div class="seatleg" id="seatleg"></div>
     <p class="hint" id="ohint"></p></div>
-    <div><h2 class="ct">Против Open — Call или 3bet</h2><div id="dfil" class="dfil"></div><div class="grid" id="grid2"></div><div class="seatleg" id="seatleg2"></div>
+    <div id="t2box"><h2 class="ct">Против Open — Call или 3bet</h2><div id="dfil" class="dfil"></div><div class="grid" id="grid2"></div><div class="seatleg" id="seatleg2"></div>
     <p class="hint" id="dhint"></p></div>
   </section>
   <section class="view" id="vhand" hidden></section>
@@ -2113,6 +2118,8 @@ function vRank(w){
 }
 function parseWords(txt){
   let s=String(txt).toLowerCase().replace(/ё/g,'е').replace(/[.,!?;:"«»]/g,' ').replace(/-/g,' ');
+  // «9s», «10o», «7с» — цифра с буквой масти слитно
+  s=s.replace(/[\/\\]/g,' ').replace(/(\d)([soсо])(?=$|[^a-zа-я])/g,'$1 $2').replace(/([akqj])(\d)/g,'$1 $2').replace(/(\d)([akqj])/g,'$1 $2');
   // «AKs», «A K s», «T9o» слитно
   s=s.replace(/\b([akqjt2-9])([akqjt2-9])([so])?\b/g,'$1 $2 $3');
   let w=s.split(/\s+/).filter(Boolean);
@@ -2174,7 +2181,7 @@ function parseGlued(txt){
   return {table,hand,nr:ranks.length,needSuit:!!hand&&hand.length==2&&hand[0]!=hand[1]};
 }
 function parseCompact(txt){
-  const m=String(txt).toLowerCase().replace(/\s+/g,'').replace(/10/g,'t').match(/^([12])?([akqjt2-9])([akqjt2-9])([so])?$/);
+  const m=String(txt).toLowerCase().replace(/[\s.,:;\/\\-]+/g,'').replace(/10/g,'t').match(/^([12])?([akqjt2-9])([akqjt2-9])([so])?$/);
   if(!m)return null;const a=m[2].toUpperCase(),b=m[3].toUpperCase();
   const o=[a,b].sort((x,y)=>VORD.indexOf(x)-VORD.indexOf(y));
   const hand=a===b?a+a:o[0]+o[1]+(m[4]||'');
@@ -2189,7 +2196,10 @@ function parseVoice(txt){
 }
 
 const mic=document.getElementById('mic'),vst=document.getElementById('vst'),micl=document.getElementById('micl');
-let want=false,eng=null,kind=null,buf='',tm=null,pend=null,rec=null,ptab=null;
+let want=false,eng=null,kind=null,buf='',tm=null,pend=null,rec=null,ptab=null,curTab=1;
+function setTab(t){curTab=t;const v=document.getElementById('vchart');v.classList.toggle('only1',t==1);v.classList.toggle('only2',t==2);
+  document.querySelectorAll('.tabsw [data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab==t)));window.scrollTo(0,0);}
+document.addEventListener('click',e=>{const b=e.target.closest('.tabsw [data-tab]');if(b)setTab(+b.dataset.tab);});
 const say=(html)=>{vst.innerHTML=html;};
 const esc2=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setOn(on){mic.classList.toggle('on',on);micl.textContent=on?'Слушаю':'Голос';}
@@ -2207,9 +2217,16 @@ function handle(text){
   const cur=decodeURIComponent(location.hash.slice(1)),ch=cur.replace('~d','');
   const low=text.toLowerCase().replace(/ё/g,'е');
   if(ch&&/не\s*я|переключ|друг|смени|switch/.test(low)){go(cur.endsWith('~d')?1:2,ch);return;}
+  const isMe=/^[\s.,!]*я[\s.,!]*$/.test(low);
+  if(ch&&isMe){go(1,ch);return;}
+  if(!ch&&/не\s*я/.test(low)){setTab(2);say('<b>Таблица 2</b>');return;}
+  if(!ch&&isMe){setTab(1);say('<b>Таблица 1</b>');return;}
+  if(!ch&&/переключ|друг|смени|switch/.test(low)){setTab(curTab==1?2:1);say(`<b>Таблица ${curTab}</b>`);return;}
   const p=parseVoice(text);
   if(ch&&!p.hand&&p.table&&!p.nr){go(p.table,ch);return;}
+  if(!ch&&!p.hand&&p.table&&!p.nr){setTab(p.table);say(`<b>Таблица ${p.table}</b>`);return;}
   if(!p.table&&ptab)p.table=ptab;
+  if(!p.table&&!ch)p.table=curTab;
   if(!p.hand&&p.table&&!p.nr){ptab=p.table;say(`<b>Таблица ${p.table}</b> — назови руку`);return;}
   ptab=null;
   if(!p.hand){say(`Не поняла: «${esc2(text)}». Скажи: «2 туз двойка разномастные»`);return;}
