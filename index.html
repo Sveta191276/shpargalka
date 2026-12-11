@@ -2234,7 +2234,7 @@ function handle(text){
   // «6 7 s не я», «а8 с я», «не я туз дама с»: рука + чья таблица в одной фразе
   {const m=low.match(/(^|[\s.,!?;:\-–—])(не[\s\-]*я|я)(?=$|[\s.,!?;:\-–—])/);
    if(m){const rest=(low.slice(0,m.index)+' '+low.slice(m.index+m[0].length)).trim();const q=rest?parseVoice(rest):null;
-     if(q&&q.hand){const t=/не/.test(m[2])?2:1;if(q.needSuit){pend={table:t,hand:q.hand};say(`«${esc2(text)}» — одномастные или разномастные?`);return;}go(t,q.hand);return;}}}
+     if(q&&q.hand){const t=/не/.test(m[2])?2:1;if(q.needSuit){pend={table:t,hand:q.hand};say(`«${esc2(text)}» — одномастные (да) или разномастные (нет)?`);return;}go(t,q.hand);return;}}}
   if(ch&&/не\s*я|переключ|друг|смени|switch/.test(low)){go(cur.endsWith('~d')?1:2,ch);return;}
   const isMe=/^[\s.,!]*я[\s.,!]*$/.test(low);
   if(ch&&isMe){go(1,ch);return;}
@@ -2249,7 +2249,7 @@ function handle(text){
   if(!p.hand&&p.table&&!p.nr){ptab=p.table;say(`<b>Таблица ${p.table}</b> — назови руку`);return;}
   ptab=null;
   if(!p.hand){say(`Не поняла: «${esc2(text)}». Скажи: «2 туз двойка разномастные»`);return;}
-  if(p.needSuit){pend={table:p.table||2,hand:p.hand};say(`«${esc2(text)}» — одномастные или разномастные?`);return;}
+  if(p.needSuit){pend={table:p.table||2,hand:p.hand};say(`«${esc2(text)}» — одномастные (да) или разномастные (нет)?`);return;}
   go(p.table||2,p.hand);
 }
 function feed(t){buf+=' '+t;clearTimeout(tm);tm=setTimeout(()=>{const x=buf;buf='';handle(x);},800);}
