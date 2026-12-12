@@ -466,11 +466,11 @@ function grid(){
 const simple=n=>n.p.line.split(' · ').filter(Boolean).every(t=>t.startsWith('ты ')&&t!='ты Call'&&!t.startsWith('ты сквиз'));
 const TABLES=[
  {id:'open',r:1,c:'g',m:'o',raise:'Open',cat:'Опен',t:'Все Fold → Я',note:'Ты первая, решаешь про Open.',col:'',row:''},
- {id:'v3',r:1,c:'g',m:'o',raise:'4bet',cat:'Против 3bet / сквиза',f:simple,t:'vs 3bet',note:'Я OR – 3bet → Я. Все размеры 3bet вместе.',col:'кто 3bet',row:'мой OR'},
- {id:'vso',r:1,fill:1,narrow:1,c:'y',m:'o',raise:'4bet',cat:'Против 3bet / сквиза',f:n=>!n.cc&&!simple(n)&&!n.p.line.startsWith('ты Call'),t:'Я OR – Call – Squeeze → Я',note:'Столбец: сверху кто Call, снизу кто Squeeze.',col:'кто сквиз',row:'мой OR'},
+ {id:'v3',r:1,w:470,c:'g',m:'o',raise:'4bet',cat:'Против 3bet / сквиза',f:simple,t:'vs 3bet',note:'Я OR – 3bet → Я. Все размеры 3bet вместе.',col:'кто 3bet',row:'мой OR'},
+ {id:'vso',r:2,fill:1,narrow:1,c:'y',m:'o',raise:'4bet',cat:'Против 3bet / сквиза',f:n=>!n.cc&&!simple(n)&&!n.p.line.startsWith('ты Call'),t:'Я OR – Call – Squeeze → Я',note:'Столбец: сверху кто Call, снизу кто Squeeze.',col:'кто сквиз',row:'мой OR'},
  {id:'v3c',r:2,fill:1,narrow:1,c:'y',m:'o',raise:'4bet',cat:'Против 3bet / сквиза',f:n=>!!n.cc,t:'Я OR – 3bet – холодный Call → Я',note:'По пулу, солвер такой линии не даёт. Столбец: сверху кто 3bet, снизу кто Call.',col:'кто Call',row:'мой OR'},
- {id:'oc4',r:2,fill:1,narrow:1,c:'y',m:'o',raise:'5bet',cat:'Против 4bet',f:n=>!n.p.line.includes('ты ')&&/холодный/.test(n.p.size)&&!/ 100$/.test(n.p.size),t:'Я OR – 3bet – холодный 4bet → Я',note:'Столбец: сверху кто 3bet, снизу кто 4bet.',col:'кто 4bet',row:'мой OR'},
- {id:'oc4j',r:2,fill:1,narrow:1,c:'y',m:'o',raise:'Call',cat:'Против 4bet',f:n=>!n.p.line.includes('ты ')&&/холодный/.test(n.p.size)&&/ 100$/.test(n.p.size),t:'Я OR – 3bet – холодный Jam → Я',note:'Столбец: сверху кто 3bet, снизу кто Jam.',col:'кто Jam',row:'мой OR'},
+ {id:'oc4',r:3,fill:1,narrow:1,c:'y',m:'o',raise:'5bet',cat:'Против 4bet',f:n=>!n.p.line.includes('ты ')&&/холодный/.test(n.p.size)&&!/ 100$/.test(n.p.size),t:'Я OR – 3bet – холодный 4bet → Я',note:'Столбец: сверху кто 3bet, снизу кто 4bet.',col:'кто 4bet',row:'мой OR'},
+ {id:'oc4j',r:3,fill:1,narrow:1,c:'y',m:'o',raise:'Call',cat:'Против 4bet',f:n=>!n.p.line.includes('ты ')&&/холодный/.test(n.p.size)&&/ 100$/.test(n.p.size),t:'Я OR – 3bet – холодный Jam → Я',note:'Столбец: сверху кто 3bet, снизу кто Jam.',col:'кто Jam',row:'мой OR'},
  {id:'vl',r:1,c:'g',m:'d',raise:'Iso',cat:'Против лимпа',f:n=>/^лимп/.test(n.p.size),t:'vs Limp',note:'Лимп до тебя, остальные Fold. По пулу (солвер лимпов не даёт), кроме лимпа SB.',col:'кто limp',row:'Я'},
  {id:'vo',r:1,c:'g',m:'d',raise:'3bet',cat:'Против опена',f:n=>simple(n)&&!n.p.line,t:'vs OR',note:'Соперник открылся, до тебя все Fold.',col:'кто OR',row:'Я'},
  {id:'v4',r:1,c:'g',m:'d',raise:'5bet',cat:'Против 4bet',f:simple,t:'vs 4bet',note:'OR – Я 3bet – OR 4bet → Я. Все размеры вместе.',col:'кто 4bet',row:'Я'},
@@ -700,7 +700,7 @@ function table(T){
     for(const r of rows){g+=`<div class="rh"${seatSt(r)}>${r}</div>`;
       for(const P of cols){const k=keyOf(P);const cell=sortN(ns.filter(n=>n.pos==r&&n._k==k));g+=cell.length?`<div class="cell">${cellTile(cell,T)}</div>`:`<div class="cell empty0"></div>`;}}
     g+='</div></div>';}
-  return `<section class="pn${W>520&&!T.compact&&!T.narrow?' flex':''}${T.compact?' compact':''}${T.narrow?' narrow':''}" id="t-${T.id}"${T.narrow&&T.fill?` style="flex:${NC} 1 0;min-width:0"`:T.narrow?` style="width:${44+NC*54+34}px;flex:none"`:W&&W<=520&&!T.compact?` style="width:min(100%,${Math.max(W,300)}px)"`:''}><h3 class="tt ${T.c||''}">${ttl(T.t)}</h3>${szSw(T)}<p class="note">${o3&&T.id=='vo'?'Соперник открылся на 3bb (SB на 3.5bb), до тебя все Fold.':T.note}</p>${g}</section>`;
+  return `<section class="pn${W>520&&!T.compact&&!T.narrow?' flex':''}${T.compact?' compact':''}${T.narrow?' narrow':''}" id="t-${T.id}"${T.narrow&&T.fill?` style="flex:${NC} 1 0;min-width:0"`:T.narrow?` style="width:${44+NC*54+34}px;flex:none"`:W&&W<=520&&!T.compact?` style="width:min(100%,${Math.max(W,T.w||300)}px)"`:''}><h3 class="tt ${T.c||''}">${ttl(T.t)}</h3>${szSw(T)}<p class="note">${o3&&T.id=='vo'?'Соперник открылся на 3bb (SB на 3.5bb), до тебя все Fold.':T.note}</p>${g}</section>`;
 }
 function handView(){CELLS=[];
   const o=openInfo(hand);
