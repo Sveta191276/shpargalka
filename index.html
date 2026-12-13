@@ -707,7 +707,7 @@ function handView(){CELLS=[];
   const o=openInfo(hand);
   const opener=o.first?`Open с ${o.first} и позже`+(o.mix?` · смешанно с ${o.mix} (${o.f(o.mix)}%)`:''):(o.mix?`Только смешанно с ${o.mix} (${o.f(o.mix)}%)`:'Не открывается ни с одного места');
   const shown=TABLES.filter(T=>T.m==MODE&&N.some(n=>n.cat==T.cat&&(!T.f||T.f(n))));
-  $('#vhand').innerHTML=`<div class="hhead"><button class="back" id="back">← Чарты</button><div class="hh"><h2>${hand}</h2><p style="color:${o.first?OC[o.first]:'var(--soft)'}">${opener}</p></div><div class="hside"><div class="modes"><button class="chip" data-mode="o" aria-pressed="${MODE=='o'}">Я открываю — мне отвечают</button><button class="chip" data-mode="d" aria-pressed="${MODE=='d'}">Я отвечаю на Open</button></div>
+  $('#vhand').innerHTML=`<div class="hhead"><button class="back" id="back">← Чарты</button><div class="hh"><h2>${hand}</h2><p style="color:${o.first?OC[o.first]:'var(--soft)'}">${opener}</p></div><div class="hside"><div class="modes"><button class="chip" data-mode="o" aria-pressed="${MODE=='o'}">Я открываю — мне отвечают</button><button class="chip" data-mode="d" aria-pressed="${MODE=='d'}">Я отвечаю на Open</button>${hand.length==3?`<button class="chip" data-suit aria-pressed="false" title="${hand[2]=='s'?'Открыть '+hand.slice(0,2)+'o':'Открыть '+hand.slice(0,2)+'s'}">Масть: ${hand[2]=='s'?'одномастная':'разномастная'} ⇄</button>`:''}</div>
   <div class="legend"><span><i style="background:var(--fold)"></i>Fold</span><span><i style="background:var(--call)"></i>Call</span><span><i style="background:hsl(357 72% 62%)"></i>Raise / 3bet / 4bet / 5bet</span><span><i style="background:var(--jam)"></i>Jam</span><span><i style="background:repeating-linear-gradient(135deg,var(--out) 0 3px,var(--bg) 3px 6px)"></i>не доходит</span></div></div></div>
   ${(r=>{const h=shown.filter(T=>T.r==r).map(table).join('');return h?`<div class="prow">${h}</div>`:'';})(1)}<div id="hrest"></div>
   <p class="hint">Клетка закрашена долями действий солвера для этой руки, надпись — главное действие. В мультипоте каждый столбец — одна ситуация: кто открыл, кто заколлировал, кто поднял. Если в клетке несколько размеров ставки, она показывает их среднее; «≠» — варианты играются по-разному, нажми и смотри каждый. Пунктир — узел не снят.`;
@@ -717,7 +717,7 @@ function route(){
   const h=decodeURIComponent(location.hash.slice(1));
   $('#vline').hidden=true;
   const mm=h.match(/^([AKQJT2-9]{2}[so]?)(~d)?$/);
-  if(mm){if(mm[1]!==hand)OPSZ='2';hand=mm[1];MODE=mm[2]?'d':'o';handView();$('#vchart').hidden=true;$('#vhand').hidden=false;scrollTo(0,0);}
+  if(mm){if(!hand||mm[1].slice(0,2)!==hand.slice(0,2))OPSZ='2';hand=mm[1];MODE=mm[2]?'d':'o';handView();$('#vchart').hidden=true;$('#vhand').hidden=false;scrollTo(0,0);}
   else{OPSZ='2';$('#vhand').hidden=true;$('#vchart').hidden=false;grid();}
 }
 document.addEventListener('click',ev=>{
@@ -728,6 +728,7 @@ document.addEventListener('click',ev=>{
   const os=ev.target.closest('[data-os]');if(os){OS=os.dataset.os;grid();return;}
   const ds=ev.target.closest('[data-ds]');if(ds){DS=ds.dataset.ds;DO='all';grid();return;}
   const dd=ev.target.closest('[data-do]');if(dd){DO=dd.dataset.do;grid();return;}
+  const su=ev.target.closest('[data-suit]');if(su&&hand.length==3){const y=scrollY;location.hash=hand.slice(0,2)+(hand[2]=='s'?'o':'s')+(MODE=='d'?'~d':'');setTimeout(()=>scrollTo(0,y),0);return;}
   const md=ev.target.closest('[data-mode]');if(md){location.hash=hand+(md.dataset.mode=='d'?'~d':'');return;}
   if(ev.target.closest('#back')){if(history.length>1&&document.referrer!==undefined){location.hash='';}return;}
   const bn=ev.target.closest('.bnav button');if(bn){const nd=bn.closest('.node');nd.querySelectorAll('.bnav button').forEach(b=>b.setAttribute('aria-pressed',b===bn));nd.querySelectorAll(':scope>.br').forEach(b=>b.hidden=!!bn.dataset.f&&b.dataset.k!==bn.dataset.f);return;}
