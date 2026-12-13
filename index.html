@@ -717,8 +717,8 @@ function route(){
   const h=decodeURIComponent(location.hash.slice(1));
   $('#vline').hidden=true;
   const mm=h.match(/^([AKQJT2-9]{2}[so]?)(~d)?$/);
-  if(mm){hand=mm[1];MODE=mm[2]?'d':'o';handView();$('#vchart').hidden=true;$('#vhand').hidden=false;scrollTo(0,0);}
-  else{$('#vhand').hidden=true;$('#vchart').hidden=false;grid();}
+  if(mm){if(mm[1]!==hand)OPSZ='2';hand=mm[1];MODE=mm[2]?'d':'o';handView();$('#vchart').hidden=true;$('#vhand').hidden=false;scrollTo(0,0);}
+  else{OPSZ='2';$('#vhand').hidden=true;$('#vchart').hidden=false;grid();}
 }
 document.addEventListener('click',ev=>{
   const nt=ev.target.closest('.pn .note');if(nt){nt.classList.toggle('open');return;}
@@ -863,7 +863,9 @@ function go(table,hand){
   say(`<b>${table==2?'2':'1'} · ${esc2(hand)}</b>`);
   if(location.hash.slice(1)!==h)location.hash=h;
 }
+let LH=null;
 function handle(text){
+  {const w=String(text).trim().toLowerCase().replace(/[.!?,]/g,'');if(LH&&/^(одномаст\S*|масти|масть|s|с|эс|ес|es|сьют\S*|suited)$/.test(w)){const x=LH;LH=null;go(x.t,x.h+'s');return;}}
   text=text.trim();if(!text)return;
   if(pend){const q=parseVoice('1 '+text),low=text.toLowerCase();
     const tk=low.replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).filter(Boolean);
@@ -897,7 +899,7 @@ function handle(text){
   // «6 7 s не я», «а8 с я», «не я туз дама с»: рука + чья таблица в одной фразе
   {const m=low.match(/(^|[\s.,!?;:\-–—])(не[\s\-]*я|я)(?=$|[\s.,!?;:\-–—])/);
    if(m){const rest=(low.slice(0,m.index)+' '+low.slice(m.index+m[0].length)).trim();const q=rest?parseVoice(rest):null;
-     if(q&&q.hand){const t=/не/.test(m[2])?2:1;if(q.needSuit){pend={table:t,hand:q.hand};say(`«${esc2(text)}» — одномастные (да) или разномастные (нет)?`);return;}go(t,q.hand);return;}}}
+     if(q&&q.hand){const t=/не/.test(m[2])?2:1;if(q.needSuit){LH={t,h:q.hand};go(t,q.hand+'o');return;}go(t,q.hand);return;}}}
   if(ch&&/не\s*я|переключ|друг|смени|switch/.test(low)){go(cur.endsWith('~d')?1:2,ch);return;}
   const isMe=/^[\s.,!]*я[\s.,!]*$/.test(low);
   if(ch&&isMe){go(1,ch);return;}
@@ -911,12 +913,13 @@ function handle(text){
   if(!p.hand&&p.table&&!p.nr){ptab=p.table;say(`<b>Таблица ${p.table}</b> — назови руку`);return;}
   ptab=null;
   if(!p.hand){say(`Не поняла: «${esc2(text)}». Скажи: «2 туз двойка разномастные»`);return;}
-  if(p.needSuit){pend={table:p.table||2,hand:p.hand};say(`«${esc2(text)}» — одномастные (да) или разномастные (нет)?`);return;}
+  if(p.needSuit){LH={t:p.table||2,h:p.hand};go(p.table||2,p.hand+'o');return;}
+  LH=null;
   go(p.table||2,p.hand);
 }
 function feed(t){buf+=' '+t;clearTimeout(tm);
   let q=null;try{q=parseVoice(buf);}catch(e){}
-  const done=q&&q.hand&&!q.needSuit&&(q.nr>=2||/пар|карман/i.test(buf));
+  const done=q&&q.hand&&(q.nr>=2||/пар|карман/i.test(buf));
   if(done||pend){const x=buf;buf='';handle(x);return;}
   tm=setTimeout(()=>{const x=buf;buf='';handle(x);},450);}
 function initWeb(){
