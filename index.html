@@ -702,14 +702,16 @@ function table(T){
     g+='</div></div>';}
   return `<section class="pn${W>520&&!T.compact&&!T.narrow?' flex':''}${T.compact?' compact':''}${T.narrow?' narrow':''}" id="t-${T.id}"${T.narrow&&T.fill?` style="flex:${NC} 1 0;min-width:0"`:T.narrow?` style="width:${44+NC*54+34}px;flex:none"`:W&&W<=520&&!T.compact?` style="width:min(100%,${Math.max(W,T.w||300)}px)"`:''}><h3 class="tt ${T.c||''}">${ttl(T.t)}</h3>${szSw(T)}<p class="note">${o3&&T.id=='vo'?'Соперник открылся на 3bb (SB на 3.5bb), до тебя все Fold.':T.note}</p>${g}</section>`;
 }
+let HV=0;
 function handView(){CELLS=[];
   const o=openInfo(hand);
   const opener=o.first?`Open с ${o.first} и позже`+(o.mix?` · смешанно с ${o.mix} (${o.f(o.mix)}%)`:''):(o.mix?`Только смешанно с ${o.mix} (${o.f(o.mix)}%)`:'Не открывается ни с одного места');
   const shown=TABLES.filter(T=>T.m==MODE&&N.some(n=>n.cat==T.cat&&(!T.f||T.f(n))));
   $('#vhand').innerHTML=`<div class="hhead"><button class="back" id="back">← Чарты</button><div class="hh"><h2>${hand}</h2><p style="color:${o.first?OC[o.first]:'var(--soft)'}">${opener}</p></div><div class="hside"><div class="modes"><button class="chip" data-mode="o" aria-pressed="${MODE=='o'}">Я открываю — мне отвечают</button><button class="chip" data-mode="d" aria-pressed="${MODE=='d'}">Я отвечаю на Open</button></div>
   <div class="legend"><span><i style="background:var(--fold)"></i>Fold</span><span><i style="background:var(--call)"></i>Call</span><span><i style="background:hsl(357 72% 62%)"></i>Raise / 3bet / 4bet / 5bet</span><span><i style="background:var(--jam)"></i>Jam</span><span><i style="background:repeating-linear-gradient(135deg,var(--out) 0 3px,var(--bg) 3px 6px)"></i>не доходит</span></div></div></div>
-  ${[1,2,3,4].map(r=>{const h=shown.filter(T=>T.r==r).map(table).join('');return h?`<div class="prow">${h}</div>`:'';}).join('')}
+  ${(r=>{const h=shown.filter(T=>T.r==r).map(table).join('');return h?`<div class="prow">${h}</div>`:'';})(1)}<div id="hrest"></div>
   <p class="hint">Клетка закрашена долями действий солвера для этой руки, надпись — главное действие. В мультипоте каждый столбец — одна ситуация: кто открыл, кто заколлировал, кто поднял. Если в клетке несколько размеров ставки, она показывает их среднее; «≠» — варианты играются по-разному, нажми и смотри каждый. Пунктир — узел не снят.`;
+  const tok=HV=(HV||0)+1;setTimeout(()=>{if(tok!==HV)return;const el=document.getElementById('hrest');if(!el)return;el.outerHTML=[2,3,4].map(r=>{const h=shown.filter(T=>T.r==r).map(table).join('');return h?`<div class="prow">${h}</div>`:'';}).join('');},0);
 }
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
@@ -912,7 +914,11 @@ function handle(text){
   if(p.needSuit){pend={table:p.table||2,hand:p.hand};say(`«${esc2(text)}» — одномастные (да) или разномастные (нет)?`);return;}
   go(p.table||2,p.hand);
 }
-function feed(t){buf+=' '+t;clearTimeout(tm);tm=setTimeout(()=>{const x=buf;buf='';handle(x);},800);}
+function feed(t){buf+=' '+t;clearTimeout(tm);
+  let q=null;try{q=parseVoice(buf);}catch(e){}
+  const done=q&&q.hand&&!q.needSuit&&(q.nr>=2||/пар|карман/i.test(buf));
+  if(done||pend){const x=buf;buf='';handle(x);return;}
+  tm=setTimeout(()=>{const x=buf;buf='';handle(x);},450);}
 function initWeb(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
   kind='web';mic.hidden=false;
