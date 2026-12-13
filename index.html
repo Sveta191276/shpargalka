@@ -927,7 +927,12 @@ function initWeb(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
   kind='web';mic.hidden=false;
   rec=new SR();rec.lang='ru-RU';rec.continuous=true;rec.interimResults=true;
-  rec.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)feed(r[0].transcript);else part+=r[0].transcript;}if(part)say('… '+esc2(part));};
+  let tmI=null,lastI='',doneI='',doneT=0;
+  rec.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];const tx=r[0].transcript;
+      if(r.isFinal){clearTimeout(tmI);const k=tx.trim().toLowerCase();if(k&&k===doneI&&Date.now()-doneT<4000){doneI='';continue;}feed(tx);}else part+=tx;}
+    if(part){say('… '+esc2(part));lastI=part;clearTimeout(tmI);
+      // iOS иногда не присылает итог фразы: если частичный текст не меняется 0.7 с — выполняем его сами
+      tmI=setTimeout(()=>{if(lastI!==part)return;doneI=part.trim().toLowerCase();doneT=Date.now();lastI='';buf='';clearTimeout(tm);handle(part);},700);}};
   rec.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){want=false;setOn(false);say('Браузер не дал микрофон. Разреши его для этой страницы.');}};
   rec.onend=()=>{if(want){try{rec.start();}catch(e){}}else setOn(false);};
 }
