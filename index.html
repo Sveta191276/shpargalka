@@ -476,9 +476,9 @@ const TABLES=[
  {id:'vl',r:1,c:'g',m:'d',raise:'Iso',cat:'Против лимпа',f:n=>/^лимп/.test(n.p.size),t:'vs Limp',note:'Лимп до тебя, остальные Fold. По пулу (солвер лимпов не даёт), кроме лимпа SB.',col:'кто limp',row:'Я'},
  {id:'vo',r:1,c:'g',m:'d',raise:'3bet',cat:'Против опена',f:n=>simple(n)&&!n.p.line,t:'vs OR',note:'Соперник открылся, до тебя все Fold.',col:'кто OR',row:'Я'},
  {id:'v4',r:1,c:'g',m:'d',raise:'5bet',cat:'Против 4bet',f:simple,t:'vs 4bet',note:'OR – Я 3bet – OR 4bet → Я. Все размеры вместе.',col:'кто 4bet',row:'Я'},
- {id:'vsc',r:9,c:'y',m:'x',raise:'4bet',cat:'Против 3bet / сквиза',f:n=>n.p.line.startsWith('ты Call')&&/Fold/.test(n.p.line),t:'OR – Я Call – Squeeze – OR Fold → Я',note:'Ты заколлировала Open, за тобой сквиз, опенер сбросил.',col:'кто сквиз',row:'Я'},
+ {id:'vsc',r:5,fill:1,narrow:1,c:'y',m:'d',raise:'4bet',cat:'Против 3bet / сквиза',f:n=>n.p.line.startsWith('ты Call')&&/Fold/.test(n.p.line),t:'OR – Я Call – Squeeze – OR Fold → Я',note:'Ты заколлировала Open, за тобой сквиз, опенер сбросил.',col:'кто сквиз',row:'Я'},
  {id:'v4cc',r:9,c:'y',m:'x',raise:'5bet',cat:'Против 4bet',f:n=>n.p.line.startsWith('ты Call ·')&&/4bet/.test(n.p.line),t:'OR – Я Call – 3bet – OR 4bet → Я',note:'Ты заколлировала Open, был 3bet, опенер поставил 4bet.',col:'кто 3bet',row:'Я'},
- {id:'vscc',r:9,c:'y',m:'x',raise:'4bet',cat:'Против 3bet / сквиза',f:n=>n.p.line.startsWith('ты Call')&&/Call [A-Z]/.test(n.p.line.replace('ты Call','')),t:'OR – Я Call – Squeeze – OR Call → Я',note:'Ты заколлировала Open, за тобой сквиз, опенер заколлировал.',col:'кто сквиз',row:'Я'},
+ {id:'vscc',r:5,fill:1,narrow:1,c:'y',m:'d',raise:'4bet',cat:'Против 3bet / сквиза',f:n=>n.p.line.startsWith('ты Call')&&/Call [A-Z]/.test(n.p.line.replace('ты Call','')),t:'OR – Я Call – Squeeze – OR Call → Я',note:'Ты заколлировала Open, за тобой сквиз, опенер заколлировал.',col:'кто сквиз',row:'Я'},
  {id:'v4x',r:4,fill:1,narrow:1,c:'r',m:'d',raise:'5bet',cat:'Против 4bet',f:n=>n.cx=='4bet',t:'OR – Я 3bet – Call – OR 4bet → Я',note:'По пулу, солвер такой линии не даёт. Столбец: сверху кто OR, снизу кто Call.',col:'кто Call',row:'Я'},
  {id:'v4xj',r:4,fill:1,narrow:1,c:'r',m:'d',raise:'Call',cat:'Против 4bet',f:n=>n.cx=='jam',t:'OR – Я 3bet – Call – OR Jam → Я',note:'По пулу, солвер такой линии не даёт. Столбец: сверху кто OR, снизу кто Call.',col:'кто Call',row:'Я'},
  {id:'v4c',r:3,fill:1,narrow:1,c:'r',m:'d',raise:'5bet',cat:'Против 4bet',f:n=>n.p.line.startsWith('ты 3bet')&&/холодный/.test(n.p.size)&&!/ 100$/.test(n.p.size)&&/Fold [A-Z]/.test(n.p.line),t:'OR – Я 3bet – холодный 4bet → Я',note:'Столбец: сверху кто OR, снизу кто 4bet. Опенер сбросил.',col:'кто 4bet',row:'Я'},
@@ -667,6 +667,7 @@ function colPairs(n){
   const tok=n.p.line.split(' · ').filter(t=>t&&!t.startsWith('ты ')),o=n.p.opp,sz=n.p.size,P=[];
   const each=(re,f)=>tok.forEach(t=>{const m=t.match(re);if(m)f(m);});
   if(/^Open/.test(sz)){P.push([o,'OR']);each(/^Call (\w+)/,m=>P.push([m[1],'Call']));}
+  else if(/^сквиз/.test(sz)&&n.p.line.startsWith('ты Call')){let f=true;tok.forEach(t=>{const m=t.match(/^(Fold|Call) (\w+)/);if(!m)return;if(f){P.push([m[2],'OR']);f=false;}else if(m[1]=='Call')P.push([m[2],'Call']);});P.push([o,'Sq']);}
   else if(/^сквиз/.test(sz)){each(/^Fold (\w+)/,m=>P.push([m[1],'OR']));each(/^Call (\w+)/,m=>P.push([m[1],'Call']));P.push([o,'Sq']);}
   else if(/^3bet/.test(sz)){each(/^Open (\w+)/,m=>P.push([m[1],'OR']));each(/^(\w+) 4bet/,m=>P.push([m[1],'OR→4bet']));each(/^Call (\w+)/,m=>P.push([m[1],'Call']));P.push([o,'3bet']);}
   else if(/^холодный/.test(sz)){each(/^Fold (\w+)/,m=>P.push([m[1],'OR']));each(/^Call (\w+)/,m=>P.push([m[1],'OR']));each(/^(\w+) 3bet/,m=>P.push([m[1],'3bet']));P.push([o,/ 100$/.test(sz)?'Jam':'4bet']);}
@@ -713,7 +714,7 @@ function handView(){CELLS=[];
   <div class="legend"><span><i style="background:var(--fold)"></i>Fold</span><span><i style="background:var(--call)"></i>Call</span><span><i style="background:hsl(357 72% 62%)"></i>Raise / 3bet / 4bet / 5bet</span><span><i style="background:var(--jam)"></i>Jam</span><span><i style="background:repeating-linear-gradient(135deg,var(--out) 0 3px,var(--bg) 3px 6px)"></i>не доходит</span></div></div></div>
   ${(r=>{const h=shown.filter(T=>T.r==r).map(table).join('');return h?`<div class="prow">${h}</div>`:'';})(1)}<div id="hrest"></div>
   <p class="hint">Клетка закрашена долями действий солвера для этой руки, надпись — главное действие. В мультипоте каждый столбец — одна ситуация: кто открыл, кто заколлировал, кто поднял. Если в клетке несколько размеров ставки, она показывает их среднее; «≠» — варианты играются по-разному, нажми и смотри каждый. Пунктир — узел не снят.`;
-  const tok=HV=(HV||0)+1;setTimeout(()=>{if(tok!==HV)return;const el=document.getElementById('hrest');if(!el)return;el.outerHTML=[2,3,4].map(r=>{const h=shown.filter(T=>T.r==r).map(table).join('');return h?`<div class="prow">${h}</div>`:'';}).join('');},0);
+  const tok=HV=(HV||0)+1;setTimeout(()=>{if(tok!==HV)return;const el=document.getElementById('hrest');if(!el)return;el.outerHTML=[2,3,4,5].map(r=>{const h=shown.filter(T=>T.r==r).map(table).join('');return h?`<div class="prow">${h}</div>`:'';}).join('');},0);
 }
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
