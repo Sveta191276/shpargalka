@@ -308,7 +308,7 @@ const CATS=['Опен','Против опена','Против лимпа','Пр
 const NAME={call:'Call',allin:'Jam',jam:'Jam',raise:'Open'};
 const OC={UTG:'#2e9e4f',HJ:'#d32f2f',CO:'#3b6fd8',BTN:'#b07fd9',SB:'#ef7d00',BB:'#f2c200'};
 const seatSt=p=>OC[p]?` style="background:${OC[p]};color:${p=='BB'?'#1d1a0a':'#fff'};text-shadow:none"`:'';
-let N3=[],N2=[],OPSZ='2';const NODE=i=>i<N.length?N[i]:i<N.length+N3.length?N3[i-N.length]:N2[i-N.length-N3.length];
+let N3=[],N2=[],OPSZ='2',MC='3';const NODE=i=>i<N.length?N[i]:i<N.length+N3.length?N3[i-N.length]:N2[i-N.length-N3.length];
 const BTNL=n=>/^((SB|BB)_vs_open_BTN|BTN_vs_3bet[\d.]+_(SB|BB)|(SB|BB)_3bet[\d.]+_vs_(4bet[\d.]+|jam)_BTN|BTN_4bet[\d.]+_vs_(5bet[\d.]+|jam)_(SB|BB)|(SB|BB)_5bet[\d.]+_vs_(6bet[\d.]+|jam)_BTN|BB_cold4bet_vs_BTNopen_SB3bet)/.test(n.id.replace(/^(S\d+x?|O3|B2)_/,''));
 const NB2=()=>N.filter(n=>!(BTNL(n)&&N2.some(m=>m.pos==n.pos&&m.cat==n.cat))).concat(N2);
 let ALL=[],STACK='100',N=[],hand='AKo',fseat='all',MODE='o',DS='all',DO='all',OS='all';
@@ -488,7 +488,7 @@ const TABLES=[
  {id:'v4cj',r:3,fill:1,narrow:1,c:'r',m:'d',raise:'Call',cat:'Против 4bet',f:n=>n.p.line.startsWith('ты 3bet')&&/холодный/.test(n.p.size)&&/ 100$/.test(n.p.size)&&/Fold [A-Z]/.test(n.p.line),t:'OR – Я 3bet – холодный Jam → Я',note:'Столбец: сверху кто OR, снизу кто Jam. Опенер сбросил.',col:'кто Jam',row:'Я'},
  {id:'v4cc2',r:9,c:'r',m:'x',raise:'5bet',cat:'Против 4bet',f:n=>n.p.line.startsWith('ты 3bet')&&/холодный/.test(n.p.size)&&/Call [A-Z]/.test(n.p.line),t:'OR – Я 3bet – холодный 4bet – OR Call → Я',note:'Ты сделала 3bet, третий игрок холодный 4bet, опенер заколлировал.',col:'кто 4bet',row:'Я'},
  {id:'sq',r:1,compact:1,c:'b',m:'d',raise:'Squeeze',cat:'Против опена',f:n=>!!n.p.line,t:'Multy OR + Call → Я',note:'Open и Call до тебя. Столбец — кто открыл и кто заколлировал.',col:'кто OR',row:'Я'},
- {id:'c4',r:2,c:'b',big:1,m:'d',raise:'4bet',cat:'Холодный 4bet',f:n=>!n.p.line.startsWith('ты сзади'),t:'Multy OR – 3bet → Я',note:'Open (и Call, если был) и 3bet до тебя. Столбец — кто открыл, кто заколлировал, кто сделал 3bet.',col:'кто 3bet',row:'Я'},
+ {id:'c4',r:2,c:'b',big:1,m:'d',raise:'4bet',cat:'Холодный 4bet',f:n=>!n.p.line.startsWith('ты сзади')&&(MC=='4')==/Call [A-Z]/.test(n.p.line),t:'Multy OR – 3bet → Я',note:'Open и 3bet до тебя (кнопка «4+» — ещё и Call). Столбец — кто открыл, кто заколлировал, кто сделал 3bet.',col:'кто 3bet',row:'Я'},
  {id:'v4s',r:9,c:'b',m:'x',raise:'5bet',cat:'Против 4bet',f:n=>!n.cx&&!simple(n)&&n.p.line.startsWith('ты 3bet')&&!/холодный/.test(n.p.size),t:'Multy OR + Call – Я Squeeze – 4bet → Я',note:'Ты сделала сквиз, 4bet поставил опенер или коллер.',col:'кто 4bet',row:'Я'},
  {id:'c4c',r:9,c:'b',m:'x',raise:'4bet',cat:'Холодный 4bet',f:n=>/Call [A-Z]/.test(n.p.line)&&!n.p.line.startsWith('ты сзади'),t:'Multy OR + Call – 3bet → Я',note:'Open, Call и 3bet до тебя.',col:'кто 3bet',row:'Я'},
  {id:'v5',r:9,c:'',m:'x',raise:'Jam',cat:'Против 5bet',t:'vs 5bet',note:'Ты сделала 4bet, соперник 5bet.',col:'кто 5bet',row:'Я'},
@@ -650,10 +650,11 @@ function groupNx(c,x,nx){
         sizes.map(z=>`<tr><th>${esc(z)}</th>${pres.map(q=>{const f=rows.find(([n,ri])=>ri.size==z&&ck(ri)==q);return `<td>${f?cell(f[0],f[1]):''}</td>`;}).join('')}</tr>`).join('')+'</tbody></table></div></div>';
     }
     return `<div class="grp"><div class="gh"><span class="opp big"${seatSt(r.opp)}>${esc(r.opp)} ${esc(r.lvlName)}</span>${common.length?`<span class="gc">${rdesc(common.join(' · '),c.pos)}</span>`:''}</div>`+
-      (()=>{const out=[];for(const rw of rows){const L=out[out.length-1],t=topOf(rw[0]),ck2=rw[1].cond.filter(z=>!common.includes(z)).join();
-          if(L&&t&&L.t===t&&L.ck===ck2){L.last=rw[1].size;}else out.push({rw,t,ck:ck2,last:null});}
-        return out;})().map(({rw:[n,ri],last})=>{const cd=childDesc(c,x[0],n);DESC[n.i+'|'+c.i+'|'+x[3]]=cd;const cond=ri.cond.filter(t=>!common.includes(t));
-        return `<button class="grow" data-p="${c.i}" data-k="${x[3]}" data-nx="${n.i}" title="${esc(cd)}"><span class="gs"><b>${esc(last?ri.size+'–'+last:ri.size)}</b>${cond.length?`<small>${rdesc(cond.join(' · '),c.pos)}</small>`:''}</span>${barOf(n)}<span class="gm">${mainTxt(n)}</span></button>`;}).join('')+'</div>';
+      (()=>{const out=[],byT=new Map();for(const rw of rows){const t=topOf(rw[0]),ck2=rw[1].cond.filter(z=>!common.includes(z)).join();
+          if(t&&byT.has(t)){const L=byT.get(t);L.sz.push(rw[1]);if(L.ck!==ck2)L.ck=null;continue;}const o={rw,t,ck:ck2,sz:[rw[1]]};if(t)byT.set(t,o);out.push(o);}
+        return out;})().map(({rw:[n,ri],sz,ck})=>{const cd=childDesc(c,x[0],n);DESC[n.i+'|'+c.i+'|'+x[3]]=cd;const cond=ck===null?[]:ri.cond.filter(t=>!common.includes(t));
+        const nj=[...new Set(sz.filter(z=>z.size!='Jam').sort((a,b)=>a.num-b.num).map(z=>z.size))],hj=sz.some(z=>z.size=='Jam');const lab=(nj.length?(nj.length==1?nj[0]:nj[0]+'–'+nj[nj.length-1]):'')+(hj?(nj.length?', Jam':'Jam'):'');
+        return `<button class="grow" data-p="${c.i}" data-k="${x[3]}" data-nx="${n.i}" title="${esc(cd)}"><span class="gs"><b>${esc(lab)}</b>${cond.length?`<small>${rdesc(cond.join(' · '),c.pos)}</small>`:''}</span>${barOf(n)}<span class="gm">${mainTxt(n)}</span></button>`;}).join('')+'</div>';
   })()]);
   return '<div class="gx">'+[...sumH,...restH].sort((p,q)=>p[0]-q[0]).map(z=>z[1]).join('')+'</div>';
 }
@@ -679,7 +680,8 @@ function colPairs(n){
   return P;
 }
 const keyOf=P=>P.map(p=>p.join(':')).join('|');
-function szSw(T){const h3=(T.id=='vo'||T.id=='v4')&&N3.some(n=>n.cat=='Против опена'),h2=N2.some(n=>n.cat==T.cat);if(!h3&&!h2)return '';return `<span class="osz" role="group" aria-label="Размер Open"><i>Open</i>${['2',...(h3?['3']:[]),...(h2?['b2']:[])].map(v=>`<button data-osz="${v}" aria-pressed="${OPSZ==v}" title="${v=='b2'?'Дерево 2x: BTN Open 2bb':v=='3'?'Open 3bb, у SB 3.5bb':'Open 2bb, у BTN 2.5bb, у SB 3bb'}">${v=='b2'?'BTN 2':v}</button>`).join('')}</span>`;}
+function szSw(T){return szSw0(T)+(T.id=='c4'?`<span class="osz" role="group" aria-label="Участники"><i>Игроков</i>${[['3','3'],['4','4+']].map(([v,l])=>`<button data-mc="${v}" aria-pressed="${MC==v}" title="${v=='3'?'Open и 3bet до тебя, без коллов':'Open, Call и 3bet до тебя'}">${l}</button>`).join('')}</span>`:'');}
+function szSw0(T){const h3=(T.id=='vo'||T.id=='v4')&&N3.some(n=>n.cat=='Против опена'),h2=N2.some(n=>n.cat==T.cat);if(!h3&&!h2)return '';return `<span class="osz" role="group" aria-label="Размер Open"><i>Open</i>${['2',...(h3?['3']:[]),...(h2?['b2']:[])].map(v=>`<button data-osz="${v}" aria-pressed="${OPSZ==v}" title="${v=='b2'?'Дерево 2x: BTN Open 2bb':v=='3'?'Open 3bb, у SB 3.5bb':'Open 2bb, у BTN 2.5bb, у SB 3bb'}">${v=='b2'?'BTN 2':v}</button>`).join('')}</span>`;}
 function table(T){
   const o3=OPSZ=='3'&&(T.id=='vo'||T.id=='v4')&&N3.some(n=>n.cat=='Против опена');
   const b2=OPSZ=='b2'&&N2.some(n=>n.cat==T.cat);
@@ -730,6 +732,7 @@ function route(){
 document.addEventListener('click',ev=>{
   const nt=ev.target.closest('.pn .note,.hh p');if(nt){nt.classList.toggle('open');return;}
   const c=ev.target.closest('.c');if(c){location.hash=c.dataset.h+(c.closest('#grid2')?'~d':'');return;}
+  const mcb=ev.target.closest('[data-mc]');if(mcb){MC=mcb.dataset.mc;const y=scrollY;handView();scrollTo(0,y);return;}
   const oz=ev.target.closest('[data-osz]');if(oz){OPSZ=oz.dataset.osz;const y=scrollY;handView();scrollTo(0,y);return;}
   const sk=ev.target.closest('[data-stk]');if(sk&&!sk.disabled){setStack(sk.dataset.stk);route();return;}
   const os=ev.target.closest('[data-os]');if(os){OS=os.dataset.os;grid();return;}
