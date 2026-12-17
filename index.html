@@ -40,6 +40,8 @@ header.wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header{background:var(--felt);color:var(--feltink);padding-block:8px}
 .home{color:var(--feltink);text-decoration:none;font:700 20px/1.2 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em}
 .home:hover{text-decoration:underline}
+.fhome{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:60;width:44px;height:44px;border-radius:50%;background:var(--felt);color:var(--feltink);box-shadow:0 2px 10px rgba(0,0,0,.35);display:grid;place-items:center;text-decoration:none;opacity:.88}.fhome:hover{opacity:1}.fhome svg{width:22px;height:22px}
+
 h1{font:700 clamp(28px,4vw,40px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
 .sub{color:#bfdccd;margin:0;font-size:15px}
 main{display:block}
@@ -285,7 +287,7 @@ table.mt td{padding:2px}
 .sbar{height:18px;border-radius:3px;color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center}.grp.sum .gm{padding:2px 10px 8px;font-size:12px}
 </style>
 
-<header class="wrap"><a class="home" href="#">Шпаргалка по руке</a><form id="vform" class="vform" autocomplete="off"><input id="vin" type="search" enterkeyhint="go" placeholder="2 туз дама с" aria-label="Рука: номер таблицы и рука"></form><span class="vst" id="vst"></span><button class="mic" id="mic" hidden title="Голос: нажми или пробел, скажи номер таблицы и руку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micl">Голос</span></button></header>
+<header class="wrap"><a class="home" href="#">Шпаргалка по руке</a><form id="vform" class="vform" autocomplete="off"><input id="vin" type="search" enterkeyhint="go" placeholder="2 туз дама с" aria-label="Рука: номер таблицы и рука"></form><span class="vst" id="vst"></span><button class="mic" id="mic" hidden title="Голос: нажми или пробел, скажи номер таблицы и руку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micl">Голос</span></button></header><a class="fhome" id="fhome" href="#" hidden aria-label="Домой" title="Домой"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>
 <main class="wrap">
   <div class="stk" id="stk"></div>
   <section class="view chartv only2" id="vchart">
@@ -756,6 +758,7 @@ const SK=n=>String(n.st||100)+(n.tr?'x':'');
 function setStack(v){v=String(v);if(!STACKS.some(x=>x[0]==v))v='100';STACK=v;try{localStorage.setItem('stack',v);}catch(e){}N=ALL.filter(n=>SK(n)==STACK&&!n.o3&&!n.o2);N.forEach((n,i)=>n.i=i);N3=ALL.filter(n=>SK(n)==STACK&&n.o3);N3.forEach((n,i)=>n.i=N.length+i);N2=ALL.filter(n=>SK(n)==STACK&&n.o2);N2.forEach((n,i)=>n.i=N.length+N3.length+i);
   $('#stk').innerHTML='<span>Стек</span>'+STACKS.map(([x,l])=>{const has=ALL.some(n=>SK(n)==x);return `<button class="chip" data-stk="${x}" aria-pressed="${x==STACK}"${has?'':' disabled title="ещё не снято"'}>${l}</button>`;}).join('');}
 addEventListener('hashchange',route);
+{const fb=$('#fhome'),vc=$('#vchart'),fs=()=>{fb.hidden=!vc.hidden};new MutationObserver(fs).observe(vc,{attributes:true,attributeFilter:['hidden']});fs();fb.addEventListener('click',e=>{e.preventDefault();if(location.hash.length>1)location.hash='';else route();scrollTo(0,0);});}
 (window.__NODES?Promise.resolve(window.__NODES):fetch('nodes.json').then(r=>r.json())).then(d=>{ALL=d;ALL.forEach(n=>{n.p=parse(n);{let m;if(n.p.size=='?'&&(m=n.id.match(/_vs_6bet([\d.]+)_/)))n.p.size='6bet '+m[1];if(n.p.size=='?'&&(m=n.id.match(/_vs_raise([\d.]+)_/)))n.p.size='Iso '+m[1];if(n.p.opp=='?'&&(m=n.id.match(/_vs_jam_(UTG|HJ|CO|BTN|SB|BB)call_(UTG|HJ|CO|BTN|SB|BB)(fold|call)/))){n.p.opp=m[1];n.p.size='4bet 100';n.p.line+=' · Open '+m[2];}}if(n.p.size=='?'){const m=n.id.match(/_vs_(UTG|HJ|CO|BTN|SB|BB)call(4bet([\d.]+)|jam)/);if(m){n.p.opp=m[1];n.p.size=m[3]?'4bet '+m[3]:'4bet 100';const u=n.id.match(/_(UTG|HJ|CO|BTN|SB|BB)(open[\d.]*)?$/);if(u&&!n.p.line.includes(u[1]))n.p.line+=' · Open '+u[1];}}if(n.o2)n.p.size=n.p.size.replace(/^Open [\d.]*/,'Open 2');if(n.o3)n.p.size=n.p.size.replace(/^Open [\d.]*/,'Open '+(n.p.opp=='SB'?'3.5':'3'));});try{STACK=localStorage.getItem('stack')||'100';}catch(e){}setStack(STACK);route();
 }).catch(()=>{$('#vchart').innerHTML='<p class="empty">Не удалось загрузить чарты. Обнови страницу.</p>';});
 }
