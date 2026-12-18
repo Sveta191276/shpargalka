@@ -117,7 +117,8 @@ td.no{color:var(--soft);text-align:center;vertical-align:middle}
 .pn .note.open{white-space:normal}
 .mx{display:grid;gap:3px;align-items:stretch}
 .mx .ch{text-shadow:0 0 2px rgba(0,0,0,.35);font:700 13px "Inter Tight",Inter,sans-serif;text-align:center;color:var(--feltink);background:var(--felt);border-radius:4px;padding:3px 0}
-.mx .rh{color:#fff;font:700 13px "Inter Tight",Inter,sans-serif;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--felt) 12%,var(--bg));border-radius:4px;padding:0 4px}
+.mx .rho{flex-direction:column;gap:2px;padding:2px}.opb{font:700 9px Inter,sans-serif;border-radius:3px;padding:1px 3px;line-height:1.2;white-space:nowrap}.opb.op{background:#fff;color:hsl(357 72% 45%)}.opb.op.mx{background:#fff;color:hsl(357 50% 55%)}.opb.fd{background:#fff;color:var(--fold)}
+.rh{color:#fff;font:700 13px "Inter Tight",Inter,sans-serif;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--felt) 12%,var(--bg));border-radius:4px;padding:0 4px}
 .stk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 4px}.stk span{font:600 13px Inter,sans-serif;color:var(--soft);margin-right:4px}.stk .chip[disabled]{opacity:.35;cursor:default}
 .mx .hseg{display:flex;align-items:flex-start;justify-content:center;border-radius:4px;font:700 13px Inter,sans-serif;padding:3px 2px;min-width:0;overflow:hidden;white-space:nowrap}
 .mx .hseg i{font-style:normal;font-weight:500;opacity:.9}
@@ -310,7 +311,10 @@ const CATS=['Опен','Против опена','Против лимпа','Пр
 const NAME={call:'Call',allin:'Jam',jam:'Jam',raise:'Open'};
 const OC={UTG:'#2e9e4f',HJ:'#d32f2f',CO:'#3b6fd8',BTN:'#b07fd9',SB:'#ef7d00',BB:'#f2c200'};
 const seatSt=p=>OC[p]?` style="background:${OC[p]};color:${p=='BB'?'#1d1a0a':'#fff'};text-shadow:none"`:'';
-let N3=[],N2=[],OPSZ='2',MC='3';const NODE=i=>i<N.length?N[i]:i<N.length+N3.length?N3[i-N.length]:N2[i-N.length-N3.length];
+let N3=[],N2=[],OPSZ='2',MC='3',TB='all';
+const sz3=n=>{const m=n.id.replace(/^(S\d+x?|O3|B2)_/,'').match(/_vs_3bet([\d.]+)_/);return m?parseFloat(m[1]):null;};
+const tbg=n=>{const s=sz3(n);if(s==null)return null;const bl=/_vs_3bet[\d.]+_(SB|BB)/.test(n.id);return bl?(s<=9?'s':s<=11?'m':'l'):(s<=6.5?'s':s<=7.5?'m':'l');};
+const NODE=i=>i<N.length?N[i]:i<N.length+N3.length?N3[i-N.length]:N2[i-N.length-N3.length];
 const BTNL=n=>/^((SB|BB)_vs_open_BTN|BTN_vs_3bet[\d.]+_(SB|BB)|(SB|BB)_3bet[\d.]+_vs_(4bet[\d.]+|jam)_BTN|BTN_4bet[\d.]+_vs_(5bet[\d.]+|jam)_(SB|BB)|(SB|BB)_5bet[\d.]+_vs_(6bet[\d.]+|jam)_BTN|BB_cold4bet_vs_BTNopen_SB3bet)/.test(n.id.replace(/^(S\d+x?|O3|B2)_/,''));
 const NB2=()=>N.filter(n=>!(BTNL(n)&&N2.some(m=>m.pos==n.pos&&m.cat==n.cat))).concat(N2);
 let ALL=[],STACK='100',N=[],hand='AKo',fseat='all',MODE='o',DS='all',DO='all',OS='all';
@@ -381,7 +385,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const hk=(i,j)=>i==j?R[i]+R[i]:(j>i?R[i]+R[j]+'s':R[j]+R[i]+'o');
 const combos=h=>h.length==2?6:(h[2]=='s'?4:12);
 const num=k=>parseFloat(k.replace(/[^\d.]/g,''))||0;
-const label=k=>NAME[k]||k.replace(/^(\d?bet)(.*)$/,(m,a,b)=>a+' '+b).replace('3bet8-13','3bet 8–13').replace('3bet9-14','3bet 9–14').replace('3bet7.5-15','3bet 7.5–15');
+const REC={'3bet8-13':9,'3bet9-14':11,'3bet7.5-15':9,'3bet10-15':13,'3bet9-10':9,'3bet9-12':10,'3bet11+':11,'raise20+':20};
+const label=k=>REC[k]?(k.startsWith('raise')?'Raise ':'3bet ')+REC[k]+' ('+k.replace(/^(\dbet|raise)/,'').replace('-','–')+')':NAME[k]||k.replace(/^(\d?bet)(.*)$/,(m,a,b)=>a+' '+b).replace('3bet8-13','3bet 8–13').replace('3bet9-14','3bet 9–14').replace('3bet7.5-15','3bet 7.5–15');
 function actions(n){
   const s=new Set();Object.values(n.h).forEach(([w,a])=>Object.keys(a).forEach(k=>s.add(k)));
   const r=[...s].filter(k=>k!='call'&&k!='allin'&&k!='jam').sort((a,b)=>num(b)-num(a));
@@ -473,7 +478,7 @@ function grid(){
 const simple=n=>n.p.line.split(' · ').filter(Boolean).every(t=>t.startsWith('ты ')&&t!='ты Call'&&!t.startsWith('ты сквиз'));
 const TABLES=[
  {id:'open',r:1,c:'g',m:'o',raise:'Open',cat:'Опен',t:'Все Fold → Я',note:'Ты первая, решаешь про Open.',col:'',row:''},
- {id:'v3',r:1,w:470,c:'g',m:'o',raise:'4bet',cat:'Против 3bet / сквиза',f:simple,t:'vs 3bet',note:'Я OR – 3bet → Я. Все размеры 3bet вместе.',col:'кто 3bet',row:'мой OR'},
+ {id:'v3s',r:1,w:330,c:'g',m:'o',raise:'4bet',tbf:'s',cat:'Против 3bet / сквиза',f:simple,t:'vs 3bet мелкий',note:'3bet из позиции до 6.5, из блайндов до 9.',col:'кто 3bet',row:'мой OR'},{id:'v3m',r:1,w:330,c:'g',m:'o',raise:'4bet',tbf:'m',cat:'Против 3bet / сквиза',f:simple,t:'vs 3bet средний',note:'3bet из позиции 7, из блайндов 10–11.',col:'кто 3bet',row:'мой OR'},{id:'v3l',r:1,w:330,c:'g',m:'o',raise:'4bet',tbf:'l',cat:'Против 3bet / сквиза',f:simple,t:'vs 3bet крупный',note:'3bet из позиции 8+, из блайндов 12+ и Jam.',col:'кто 3bet',row:'мой OR'},
  {id:'vso',r:2,fill:1,narrow:1,c:'y',m:'o',raise:'4bet',cat:'Против 3bet / сквиза',f:n=>!n.cc&&!simple(n)&&!n.p.line.startsWith('ты Call'),mc:1,t:'Я OR – Call – Squeeze → Я',note:'Столбец: сверху кто Call, снизу кто Squeeze. «4+» — коллеров двое.',col:'кто сквиз',row:'мой OR'},
  {id:'v3c',r:2,fill:1,narrow:1,c:'y',m:'o',raise:'4bet',cat:'Против 3bet / сквиза',f:n=>!!n.cc,t:'Я OR – 3bet – холодный Call → Я',note:'По пулу, солвер такой линии не даёт. Столбец: сверху кто 3bet, снизу кто Call.',col:'кто Call',row:'мой OR'},
  {id:'oc4',r:3,fill:1,narrow:1,c:'y',m:'o',raise:'5bet',cat:'Против 4bet',f:n=>!n.p.line.includes('ты ')&&n.pos!='BB'&&/холодный/.test(n.p.size)&&!/ 100$/.test(n.p.size),t:'Я OR – 3bet – холодный 4bet → Я',note:'Столбец: сверху кто 3bet, снизу кто 4bet.',col:'кто 4bet',row:'мой OR'},
@@ -516,7 +521,7 @@ function cellTile(ns,T){
   const top=ks.sort((a,b)=>(av[b]-av[a])||((a=='fold')-(b=='fold')))[0];
   const mains=new Set(gs.map(g=>Object.keys(g).sort((a,b)=>g[b]-g[a])[0]));
   const rname=T.raise||'Raise';
-  let rsz='';{const t={};for(const n of ns){const e=n.h[hand];if(!e)continue;for(const [k,v] of Object.entries(e[1])){const m=k.match(/^(?:\dbet|Iso |raise)([\d.]+)$/);if(m)t[m[1]]=(t[m[1]]||0)+v;}}const b=Object.keys(t).sort((x,y)=>t[y]-t[x])[0];if(b)rsz=' '+b;}
+  let rsz='';{const t={};for(const n of ns){const e=n.h[hand];if(!e)continue;for(const [k,v] of Object.entries(e[1])){const m=k.match(/^(?:\dbet|Iso |raise)([\d.]+)$/);if(m)t[m[1]]=(t[m[1]]||0)+v;else if(REC[k])t[REC[k]]=(t[REC[k]]||0)+v;}}const b=Object.keys(t).sort((x,y)=>t[y]-t[x])[0];if(b)rsz=' '+b;}
   const nm=k=>k=='raise'?(rsz&&rname=='Squeeze'?'Sq':rname)+rsz:G[k][0];
   const ord=['raise','jam','call','fold'].filter(k=>av[k]>0.5);const tot=ord.reduce((a,k)=>a+av[k],0)||1;
   return `<button class="tile" data-c="${i}"><span class="sq">${ord.map(k=>`<b style="width:${av[k]/tot*100}%;background:${G[k][1]}"></b>`).join('')}<em>${nm(top)}${av[top]<97?'<small>'+Math.round(av[top])+'%</small>':''}</em>${mains.size>1?'<i class="vv" title="размеры играются по-разному">≠</i>':''}${ns.some(n=>n.ap)?'<i class="vv ap" title="не снято — взято из соседней ячейки">≈</i>':''}</span></button>`;
@@ -684,13 +689,15 @@ function colPairs(n){
 }
 const keyOf=P=>P.map(p=>p.join(':')).join('|');
 const NP=n=>{const s=new Set([n.p.opp,n.cc].filter(Boolean));n.p.line.split(' · ').forEach(t=>{if(/^Fold/.test(t))return;(t.match(/(UTG|HJ|CO|BTN|SB|BB)/g)||[]).forEach(x=>s.add(x));});s.delete(n.pos);return s.size;};
-function szSw(T){return szSw0(T)+(T._mc?`<span class="osz" role="group" aria-label="Участники"><i>Игроков</i>${[['3','3'],['4','4+']].map(([v,l])=>`<button data-mc="${v}" aria-pressed="${MC==v}" title="${v=='3'?'Ты и ещё двое':'Ты и ещё трое или больше'}">${l}</button>`).join('')}</span>`:'');}
+function szSw(T){return szSw0(T)+(T._tb?`<span class="osz" role="group" aria-label="Размер 3bet"><i>3bet</i>${[['all','Все','Все размеры вместе'],['s','6 · 8–9','Мелкий: из позиции до 6.5bb, из блайндов до 9bb'],['m','7 · 10–11','Средний: из позиции 7bb, из блайндов 10–11bb'],['l','8+ · 12+','Крупный: из позиции 8bb и больше, из блайндов 12bb и больше']].map(([v,l,t])=>`<button data-tb="${v}" aria-pressed="${TB==v}" title="${t}">${l}</button>`).join('')}</span>`:'')+(T._mc?`<span class="osz" role="group" aria-label="Участники"><i>Игроков</i>${[['3','3'],['4','4+']].map(([v,l])=>`<button data-mc="${v}" aria-pressed="${MC==v}" title="${v=='3'?'Ты и ещё двое':'Ты и ещё трое или больше'}">${l}</button>`).join('')}</span>`:'');}
 function szSw0(T){const h3=(T.id=='vo'||T.id=='v4')&&N3.some(n=>n.cat=='Против опена'),h2=N2.some(n=>n.cat==T.cat);if(!h3&&!h2)return '';return `<span class="osz" role="group" aria-label="Размер Open"><i>Open</i>${['2',...(h3?['3']:[]),...(h2?['b2']:[])].map(v=>`<button data-osz="${v}" aria-pressed="${OPSZ==v}" title="${v=='b2'?'Дерево 2x: BTN Open 2bb':v=='3'?'Open 3bb, у SB 3.5bb':'Open 2bb, у BTN 2.5bb, у SB 3bb'}">${v=='b2'?'BTN 2':v}</button>`).join('')}</span>`;}
 function table(T){
   const o3=OPSZ=='3'&&(T.id=='vo'||T.id=='v4')&&N3.some(n=>n.cat=='Против опена');
   const b2=OPSZ=='b2'&&N2.some(n=>n.cat==T.cat);
   const ns0=(o3?N3:b2?NB2():N).filter(n=>n.cat==T.cat&&(!T.f||T.f(n)));T._mc=T.mc&&ns0.some(n=>NP(n)>=3)&&ns0.some(n=>NP(n)<3);
   let ns=ns0.filter(n=>!T._mc||(MC=='4')==(NP(n)>=3));
+  if(T.tbf){const sk=n=>n.id.replace(/_vs_3bet[\d.]*_/,'_vs_3bet_'),sized=new Set(ns.filter(n=>tbg(n)).map(sk));ns=ns.filter(n=>tbg(n)==T.tbf||(!tbg(n)&&!sized.has(sk(n))&&T.tbf=='m'));}
+  T._tb=T.tb&&new Set(ns.map(tbg).filter(Boolean)).size>1;if(T._tb&&TB!='all'){const sk=n=>n.id.replace(/_vs_3bet[\d.]+_/,'_vs_3bet_'),hit=new Set(ns.filter(n=>tbg(n)==TB).map(sk));ns=ns.filter(n=>!hit.has(sk(n))||tbg(n)==TB);}
   if(!ns.length&&o3)return `<section class="pn" id="t-${T.id}"><h3 class="tt ${T.c||''}">${ttl(T.t)}</h3>${szSw(T)}<p class="note">Против Open 3 ещё не снято.</p></section>`;
   if(!ns.length)return '';
   let g,wide=false,W=0,NC=0;
@@ -711,16 +718,17 @@ function table(T){
         hh+=`<div class="hseg${last?' lst':''}" style="grid-row:${i+1}/span ${rs};grid-column:${c+2}/${e+2};${st(sx)}"><span>${sx}${showR?` <i>${r}</i>`:''}</span></div>`;if(!last)for(let q=c;q<e;q++){if(cols[q].length==i+1&&D-i-1>0)hh+=`<div style="grid-row:${i+2}/span ${D-i-1};grid-column:${q+2}"></div>`;}c=e;}}
       g=`<div class="mxw"><div class="mx" style="${gt}">${hh}`;}
     else g=`<div class="mxw"><div class="mx" style="${gt}"><div class="cr">${T.row||'Я'} ↓<br>${T.col} →</div>${cols.map(head).join('')}`;
-    for(const r of rows){g+=`<div class="rh"${seatSt(r)}>${r}</div>`;
+    for(const r of rows){g+=`<div class="rh${T.id==OPB?' rho':''}"${seatSt(r)}>${r}${T.id==OPB?opBadge(r):''}</div>`;
       for(const P of cols){const k=keyOf(P);const cell=sortN(ns.filter(n=>n.pos==r&&n._k==k));g+=cell.length?`<div class="cell">${cellTile(cell,T)}</div>`:`<div class="cell empty0"></div>`;}}
     g+='</div></div>';}
-  return `<section class="pn${W>520&&!T.compact&&!T.narrow?' flex':''}${T.compact?' compact':''}${T.narrow?' narrow':''}" id="t-${T.id}"${T.narrow&&T.fill?` style="flex:${NC} 1 0;min-width:0"`:T.narrow?` style="width:${44+NC*54+34}px;flex:none"`:W&&W<=520&&!T.compact?` style="width:min(100%,${Math.max(W,T.w||300)}px)"`:''}><h3 class="tt ${T.c||''}">${ttl(T.t)}</h3>${szSw(T)}<p class="note">${o3&&T.id=='vo'?'Соперник открылся на 3bb (SB на 3.5bb), до тебя все Fold.':T.note}</p>${g}</section>`;
+  return `<section class="pn${W>520&&!T.compact&&!T.narrow?' flex':''}${T.compact?' compact':''}${T.narrow?' narrow':''}" id="t-${T.id}"${T.tbf?` style="flex:1 1 300px;min-width:0"`:T.narrow&&T.fill?` style="flex:${NC} 1 0;min-width:0"`:T.narrow?` style="width:${44+NC*54+34}px;flex:none"`:W&&W<=520&&!T.compact?` style="width:min(100%,${Math.max(W,T.w||300)}px)"`:''}><h3 class="tt ${T.c||''}">${ttl(T.t)}</h3>${szSw(T)}<p class="note">${o3&&T.id=='vo'?'Соперник открылся на 3bb (SB на 3.5bb), до тебя все Fold.':T.note}</p>${g}</section>`;
 }
-let HV=0;
+function opBadge(p){const n=N.find(x=>x.cat=='Опен'&&x.pos==p);const e=n&&n.h[hand];const v=e?Object.entries(e[1]).filter(([k])=>k!='fold').reduce((a,[,x])=>a+x,0):0;return v>=99?'':v>=1?`<small class="opb op mx">${Math.round(v)}%</small>`:'<small class="opb fd">Fold</small>';}
+let HV=0,OPB;
 function handView(){CELLS=[];
   const o=openInfo(hand);
   const opener=o.first?`Open с ${o.first} и позже`+(o.mix?` · смешанно с ${o.mix} (${o.f(o.mix)}%)`:''):(o.mix?`Только смешанно с ${o.mix} (${o.f(o.mix)}%)`:'Не открывается ни с одного места');
-  const shown=TABLES.filter(T=>T.m==MODE&&N.some(n=>n.cat==T.cat&&(!T.f||T.f(n))));
+  const shown=TABLES.filter(T=>T.m==MODE&&T.id!='open'&&N.some(n=>n.cat==T.cat&&(!T.f||T.f(n))));OPB=(shown.find(T=>T.row=='мой OR')||{}).id;
   $('#vhand').innerHTML=`<div class="hhead"><div class="hh"><div class="hlr"><button class="back" id="back">← Чарты</button><h2>${hand}</h2></div><p style="color:${o.first?OC[o.first]:'var(--soft)'}">${opener}</p></div><div class="hside"><div class="modes"><button class="chip" data-mode="o" aria-pressed="${MODE=='o'}">Я открываю — мне отвечают</button><button class="chip" data-mode="d" aria-pressed="${MODE=='d'}">Я отвечаю на Open</button>${hand.length==3?`<button class="chip" data-suit aria-pressed="false" title="${hand[2]=='s'?'Открыть '+hand.slice(0,2)+'o':'Открыть '+hand.slice(0,2)+'s'}">Масть: ${hand[2]=='s'?'одномастная':'разномастная'} ⇄</button>`:''}</div>
   <div class="legend"><span><i style="background:var(--fold)"></i>Fold</span><span><i style="background:var(--call)"></i>Call</span><span><i style="background:hsl(357 72% 62%)"></i>Raise / 3bet / 4bet / 5bet</span><span><i style="background:var(--jam)"></i>Jam</span><span><i style="background:repeating-linear-gradient(135deg,var(--out) 0 3px,var(--bg) 3px 6px)"></i>не доходит</span></div></div></div>
   ${(r=>{const h=shown.filter(T=>T.r==r).map(table).join('');return h?`<div class="prow">${h}</div>`:'';})(1)}<div id="hrest"></div>
@@ -737,6 +745,7 @@ function route(){
 document.addEventListener('click',ev=>{
   const nt=ev.target.closest('.pn .note,.hh p');if(nt){nt.classList.toggle('open');return;}
   const c=ev.target.closest('.c');if(c){location.hash=c.dataset.h+(c.closest('#grid2')?'~d':'');return;}
+  const tbb=ev.target.closest('[data-tb]');if(tbb){TB=tbb.dataset.tb;const y=scrollY;handView();scrollTo(0,y);return;}
   const mcb=ev.target.closest('[data-mc]');if(mcb){MC=mcb.dataset.mc;const y=scrollY;handView();scrollTo(0,y);return;}
   const oz=ev.target.closest('[data-osz]');if(oz){OPSZ=oz.dataset.osz;const y=scrollY;handView();scrollTo(0,y);return;}
   const sk=ev.target.closest('[data-stk]');if(sk&&!sk.disabled){setStack(sk.dataset.stk);route();return;}
