@@ -709,7 +709,7 @@ function table(T){
     NC=cols.length;const multi=cols.some(P=>P.length>1);wide=false;W=70+cols.length*(multi?(T.compact?58:70):56);
     const lastR=new Set(cols.map(P=>P[P.length-1][1])),both=lastR.has('Jam')&&lastR.size>1;
     const head=P=>T.narrow?`<div class="ch nar">${P.map(([s])=>`<b${seatSt(s)}>${s}</b>`).join('')}${both?`<i class="nr${P[P.length-1][1]=='Jam'?' j':''}">${P[P.length-1][1]}</i>`:''}</div>`:P.length==1&&!multi?`<div class="ch"${seatSt(P[0][0])}>${P[0][0]}${cols.filter(Q=>Q[0][0]==P[0][0]).length>1&&P[0][1]?' '+P[0][1]:''}</div>`:`<div class="ch multi">${P.map(([s,r])=>`<span><b${seatSt(s)}>${s}</b>${r?' '+r:''}</span>`).join('')}</div>`;
-    const gt=`grid-template-columns:${T.id==OPB?54:44}px repeat(${cols.length},${T.narrow&&!T.fill?'50px':'minmax(0,1fr)'})`;
+    const gt=`grid-template-columns:${T.row=='мой OR'?54:44}px repeat(${cols.length},${T.narrow&&!T.fill?'50px':'minmax(0,1fr)'})`;
     if(multi){const D=Math.max(...cols.map(P=>P.length));const st=p=>OC[p]?`background:${OC[p]};color:${p=='BB'?'#1d1a0a':'#fff'};`:'';
       const pk=(P,i)=>P.slice(0,i+1).map(x=>x.join(':')).join('|');
       let hh=`<div class="cr" style="grid-row:1/span ${D};grid-column:1">${T.row||'Я'} ↓<br>ситуация →</div>`;
