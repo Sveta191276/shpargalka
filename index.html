@@ -117,7 +117,7 @@ td.no{color:var(--soft);text-align:center;vertical-align:middle}
 .pn .note.open{white-space:normal}
 .mx{display:grid;gap:3px;align-items:stretch}
 .mx .ch{text-shadow:0 0 2px rgba(0,0,0,.35);font:700 13px "Inter Tight",Inter,sans-serif;text-align:center;color:var(--feltink);background:var(--felt);border-radius:4px;padding:3px 0}
-.mx .rho{flex-direction:column;gap:2px;padding:2px}.opb{font:700 9px Inter,sans-serif;border-radius:3px;padding:1px 3px;line-height:1.2;white-space:nowrap}.opb.op{background:#fff;color:hsl(357 72% 45%)}.opb.op.mx{background:#fff;color:hsl(357 50% 55%)}.opb.fd{background:#fff;color:var(--fold)}
+.mx .rho{position:relative;margin-left:10px}.opbar{position:absolute;left:-10px;top:0;bottom:0;width:7px;border-radius:2px}.opb{font:700 9px Inter,sans-serif;border-radius:3px;padding:1px 3px;line-height:1.2;white-space:nowrap}.opb.op{background:#fff;color:hsl(357 72% 45%)}.opb.op.mx{background:#fff;color:hsl(357 50% 55%)}.opb.fd{background:#fff;color:var(--fold)}
 .rh{color:#fff;font:700 13px "Inter Tight",Inter,sans-serif;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--felt) 12%,var(--bg));border-radius:4px;padding:0 4px}
 .stk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 4px}.stk span{font:600 13px Inter,sans-serif;color:var(--soft);margin-right:4px}.stk .chip[disabled]{opacity:.35;cursor:default}
 .mx .hseg{display:flex;align-items:flex-start;justify-content:center;border-radius:4px;font:700 13px Inter,sans-serif;padding:3px 2px;min-width:0;overflow:hidden;white-space:nowrap}
@@ -709,7 +709,7 @@ function table(T){
     NC=cols.length;const multi=cols.some(P=>P.length>1);wide=false;W=70+cols.length*(multi?(T.compact?58:70):56);
     const lastR=new Set(cols.map(P=>P[P.length-1][1])),both=lastR.has('Jam')&&lastR.size>1;
     const head=P=>T.narrow?`<div class="ch nar">${P.map(([s])=>`<b${seatSt(s)}>${s}</b>`).join('')}${both?`<i class="nr${P[P.length-1][1]=='Jam'?' j':''}">${P[P.length-1][1]}</i>`:''}</div>`:P.length==1&&!multi?`<div class="ch"${seatSt(P[0][0])}>${P[0][0]}${cols.filter(Q=>Q[0][0]==P[0][0]).length>1&&P[0][1]?' '+P[0][1]:''}</div>`:`<div class="ch multi">${P.map(([s,r])=>`<span><b${seatSt(s)}>${s}</b>${r?' '+r:''}</span>`).join('')}</div>`;
-    const gt=`grid-template-columns:44px repeat(${cols.length},${T.narrow&&!T.fill?'50px':'minmax(0,1fr)'})`;
+    const gt=`grid-template-columns:${T.id==OPB?54:44}px repeat(${cols.length},${T.narrow&&!T.fill?'50px':'minmax(0,1fr)'})`;
     if(multi){const D=Math.max(...cols.map(P=>P.length));const st=p=>OC[p]?`background:${OC[p]};color:${p=='BB'?'#1d1a0a':'#fff'};`:'';
       const pk=(P,i)=>P.slice(0,i+1).map(x=>x.join(':')).join('|');
       let hh=`<div class="cr" style="grid-row:1/span ${D};grid-column:1">${T.row||'Я'} ↓<br>ситуация →</div>`;
@@ -723,7 +723,7 @@ function table(T){
     g+='</div></div>';}
   return `<section class="pn${W>520&&!T.compact&&!T.narrow?' flex':''}${T.compact?' compact':''}${T.narrow?' narrow':''}" id="t-${T.id}"${T.tbf?` style="flex:1 1 300px;min-width:0"`:T.narrow&&T.fill?` style="flex:${NC} 1 0;min-width:0"`:T.narrow?` style="width:${44+NC*54+34}px;flex:none"`:W&&W<=520&&!T.compact?` style="width:min(100%,${Math.max(W,T.w||300)}px)"`:''}><h3 class="tt ${T.c||''}">${ttl(T.t)}</h3>${szSw(T)}<p class="note">${o3&&T.id=='vo'?'Соперник открылся на 3bb (SB на 3.5bb), до тебя все Fold.':T.note}</p>${g}</section>`;
 }
-function opBadge(p){const n=N.find(x=>x.cat=='Опен'&&x.pos==p);const e=n&&n.h[hand];const v=e?Object.entries(e[1]).filter(([k])=>k!='fold').reduce((a,[,x])=>a+x,0):0;return v>=99?'':v>=1?`<small class="opb op mx">${Math.round(v)}%</small>`:'<small class="opb fd">Fold</small>';}
+function opBadge(p){const n=N.find(x=>x.cat=='Опен'&&x.pos==p);const e=n&&n.h[hand];const v=e?Object.entries(e[1]).filter(([k])=>k!='fold').reduce((a,[,x])=>a+x,0):0;const q=v>=99?100:v>=1?Math.round(v):0;return `<i class="opbar" title="${q==100?'Open':q?'Open '+q+'%':'Fold'}" style="background:linear-gradient(to top,hsl(357 72% 55%) ${q}%,#9aa3ad ${q}%)"></i>`;}
 let HV=0,OPB;
 function handView(){CELLS=[];
   const o=openInfo(hand);
