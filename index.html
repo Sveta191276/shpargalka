@@ -497,7 +497,7 @@ const TABLES=[
  {id:'v4cc2',r:9,c:'r',m:'x',raise:'5bet',cat:'Против 4bet',f:n=>n.p.line.startsWith('ты 3bet')&&/холодный/.test(n.p.size)&&/Call [A-Z]/.test(n.p.line),t:'OR – Я 3bet – холодный 4bet – OR Call → Я',note:'Ты сделала 3bet, третий игрок холодный 4bet, опенер заколлировал.',col:'кто 4bet',row:'Я'},
  {id:'sq',mc:1,r:2,compact:1,c:'b',m:'d',raise:'Squeeze',cat:'Против опена',f:n=>!!n.p.line,t:'Multy OR + Call → Я',note:'Open и Call до тебя. Столбец — кто открыл и кто заколлировал.',col:'кто OR',row:'Я'},
  {id:'c4',r:4,c:'b',big:1,m:'d',raise:'4bet',cat:'Холодный 4bet',f:n=>!n.p.line.startsWith('ты сзади'),mc:1,t:'Multy OR – 3bet → Я',note:'Open и 3bet до тебя (кнопка «4+» — ещё и Call). Столбец — кто открыл, кто заколлировал, кто сделал 3bet.',col:'кто 3bet',row:'Я'},
- {id:'v4s',r:3,c:'b',big:1,m:'d',raise:'5bet',cat:'Против 4bet',f:n=>!n.cx&&!simple(n)&&n.p.line.startsWith('ты 3bet')&&!/холодный/.test(n.p.size),t:'Multy OR + Call – Я Squeeze – 4bet → Я',note:'Ты сделала сквиз, 4bet поставил опенер или коллер.',col:'кто 4bet',row:'Я'},
+ {id:'v4s',r:9,c:'b',m:'x',raise:'5bet',cat:'Против 4bet',f:n=>!n.cx&&!simple(n)&&n.p.line.startsWith('ты 3bet')&&!/холодный/.test(n.p.size),t:'Multy OR + Call – Я Squeeze – 4bet → Я',note:'Ты сделала сквиз, 4bet поставил опенер или коллер.',col:'кто 4bet',row:'Я'},
  {id:'c4c',r:9,c:'b',m:'x',raise:'4bet',cat:'Холодный 4bet',f:n=>false&&/Call [A-Z]/.test(n.p.line)&&!n.p.line.startsWith('ты сзади'),t:'Multy OR + Call – 3bet → Я',note:'Open, Call и 3bet до тебя.',col:'кто 3bet',row:'Я'},
  {id:'v5',mc:1,r:9,c:'',m:'x',raise:'Jam',cat:'Против 5bet',t:'vs 5bet',note:'Ты сделала 4bet, соперник 5bet.',col:'кто 5bet',row:'Я'},
  {id:'vj',mc:1,r:9,c:'',m:'x',cat:'Против Jam',t:'vs Jam',note:'Соперник пошёл в Jam после твоей ставки.',col:'кто Jam',row:'Я'},
@@ -549,14 +549,16 @@ function _nextNodes(n,k){
   const cur=seatsOf(n),cold=n.cat=='Холодный 4bet',called=n.p.line.includes('ты Call');
   const re=new RegExp('ты (холодный )?'+lvl);
   const okCat=c=>c.cat=='Против Jam'||(lvl=='3bet'&&c.cat=='Против 4bet')||(lvl=='4bet'&&c.cat=='Против 5bet');
-  let cand=N.filter(c=>c!==n&&c.pos==P&&okCat(c)&&re.test(c.p.line)&&(cold==c.p.line.includes('ты холодный'))&&(called==c.p.line.includes('ты Call'))
-    &&(cur.has(c.p.opp)||/холодный/.test(c.p.size))&&(lvl!='5bet'||c.p.opp==n.p.opp)&&(cold||/холодный/.test(c.p.size+c.p.line)||(()=>{const sc=seatsOf(c);return sc.size==cur.size&&[...sc].every(x=>cur.has(x));})())&&[...seatsOf(c)].every(x=>x==c.p.opp||cur.has(x)||new RegExp(x+' холодный').test(c.p.line)));
-  cand=cand.filter(c=>(c.id.replace(/^(S\d+x?|O3|B2)_/,'').match(/UTG|HJ|CO|BTN|SB|BB/g)||[]).every(x=>x==P||x==c.p.opp||cur.has(x)));
+  const pick=strict=>N.filter(c=>c!==n&&c.pos==P&&okCat(c)&&re.test(c.p.line)&&(cold==c.p.line.includes('ты холодный'))&&(called==c.p.line.includes('ты Call'))
+    &&(cur.has(c.p.opp)||/холодный/.test(c.p.size))&&(lvl!='5bet'||c.p.opp==n.p.opp)&&(cold||/холодный/.test(c.p.size+c.p.line)||(()=>{const sc=seatsOf(c);return (!strict||sc.size==cur.size)&&[...sc].every(x=>cur.has(x));})())&&[...seatsOf(c)].every(x=>x==c.p.opp||cur.has(x)||new RegExp(x+' холодный').test(c.p.line)))
+    .filter(c=>(c.id.replace(/^(S\d+x?|O3|B2)_/,'').match(/UTG|HJ|CO|BTN|SB|BB/g)||[]).every(x=>x==P||x==c.p.opp||cur.has(x)));
+  let cand=pick(1),apx=false;
+  if(!cand.length&&lvl=='3bet'&&n.p.line.startsWith('ты сквиз')){cand=pick(0).filter(c=>!/холодный/.test(c.p.size+c.p.line));const mx=Math.max(0,...cand.map(c=>seatsOf(c).size));cand=cand.filter(c=>seatsOf(c).size==mx);apx=cand.length>0;}
   const m=String(k).match(/^\d?bet([\d.]+)$/);
   if(m){const f=cand.filter(c=>new RegExp('ты (холодный )?'+lvl+' '+m[1].replace('.','\\.')+'(\\D|$)').test(c.p.line));if(f.length)cand=f;}
   const m3=String(n.p.size).match(/^(3bet|сквиз|холодный 4bet) ([\d.]+)$/);
   if(m3&&cand.length){const w=n.p.opp+' '+m3[1].replace('холодный ','')+' '+m3[2];const f=cand.filter(c=>c.p.line.split(' · ').includes(w));const g=cand.filter(c=>!/\b(3bet|4bet) [\d.]+/.test(c.p.line.replace(/^ты [^·]*/,'')));cand=f.length?f:g.length?g:cand;}
-  return sortN(cand);
+  const out=sortN(cand);if(apx)out._apx=1;return out;
 }
 let LINE=[],CUR=[],TITLE='',DESC={};
 function barOf(n){const p=parts(n);if(!p)return '<div class="bar"></div>';const t=p.reduce((a,x)=>a+x[1],0)||1;return `<div class="bar">${p.map(x=>{const w=x[1]/t*100;return `<b style="width:${w}%;background:${x[2]}">${w>=14?esc(x[0])+' '+Math.round(x[1])+'%':''}</b>`;}).join('')}</div>`;}
@@ -613,7 +615,7 @@ function branch(c){
     h+=`<div class="br" data-k="${x[3]}" style="--ac:${x[2]}"><div class="bh"><span class="mybadge${x[3]=='call'?' hcall':''}"${x[3]=='call'?` style="border-color:${OC[c.pos]}"`:seatSt(c.pos)}>HERO ${c.pos} ${esc(x[0])}</span>${x[1]<100?` <small>${x[1]}%</small>`:''}</div>`;
     if(x[3]!='allin'&&x[3]!='jam'&&nx.length){const ms=String(x[3]).match(/^\d?bet([\d.]+)$/),s3=(c.p.size.match(/^3bet ([\d.]+)$/)||[])[1];
       const approx=nx.every(n=>(ms&&!new RegExp('ты (холодный )?\\d?bet '+ms[1].replace('.','\\.')+'(\\D|$)').test(n.p.line))||(s3&&/3bet [\d.]+/.test(n.p.line)&&!new RegExp('3bet '+s3.replace('.','\\.')+'(\\D|$)').test(n.p.line)));
-      h+=`${approx?'<p class="endt">Точного узла нет — показан ближайший снятый, размеры в подписи.</p>':''}`+groupNx(c,x,nx);}
+      h+=`${nx._apx?'<p class="endt">Узла с двумя коллерами нет — показан ближайший: после сквиза остался один коллер.</p>':approx?'<p class="endt">Точного узла нет — показан ближайший снятый, размеры в подписи.</p>':''}`+groupNx(c,x,nx);}
     h+='</div>';
   }
   if(fold&&acts.length)h+=`<p class="dim small">Fold ${fold[1]}% — линия закончена.</p>`;
