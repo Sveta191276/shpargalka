@@ -309,7 +309,7 @@ const R='AKQJT98765432';
 const SEATS=['UTG','HJ','CO','BTN','SB','BB'];
 const CATS=['Опен','Против опена','Против лимпа','Против 3bet / сквиза','Против 4bet','Холодный 4bet','Против 5bet','Против Jam'];
 const NAME={call:'Call',allin:'Jam',jam:'Jam',raise:'Open'};
-const OC={UTG:'#2e9e4f',HJ:'#d32f2f',CO:'#3b6fd8',BTN:'#b07fd9',SB:'#ef7d00',BB:'#f2c200'};
+const FILLR={CO:1,BTN:1,SB:1};const OC={UTG:'#2e9e4f',HJ:'#d32f2f',CO:'#3b6fd8',BTN:'#b07fd9',SB:'#ef7d00',BB:'#f2c200'};
 const seatSt=p=>OC[p]?` style="background:${OC[p]};color:${p=='BB'?'#1d1a0a':'#fff'};text-shadow:none"`:'';
 let N3=[],N2=[],OPSZ='2',MC='3',TB='all';
 const sz3=n=>{const m=n.id.replace(/^(S\d+x?|O3|B2)_/,'').match(/_vs_3bet([\d.]+)_/);return m?parseFloat(m[1]):null;};
@@ -722,7 +722,7 @@ function table(T){
       g=`<div class="mxw"><div class="mx" style="${gt}">${hh}`;}
     else g=`<div class="mxw"><div class="mx" style="${gt}"><div class="cr">${T.row||'Я'} ↓<br>${T.col} →</div>${cols.map(head).join('')}`;
     for(const r of rows){g+=`<div class="rh${T.id==OPB?' rho':''}"${seatSt(r)}>${r}${T.id==OPB?opBadge(r):''}</div>`;
-      for(const P of cols){const k=keyOf(P);const cell=sortN(ns.filter(n=>n.pos==r&&n._k==k));g+=cell.length?`<div class="cell">${cellTile(cell,T)}</div>`:`<div class="cell empty0"></div>`;}}
+      for(const P of cols){const k=keyOf(P);const cell=sortN(ns.filter(n=>n.pos==r&&n._k==k));g+=cell.length?`<div class="cell">${cellTile(cell,T)}</div>`:`<div class="cell empty0"${FILLR[r]?` style="background:${OC[r]};border-color:${OC[r]}"`:''}></div>`;}}
     g+='</div></div>';}
   return `<section class="pn${W>520&&!T.compact&&!T.narrow?' flex':''}${T.compact?' compact':''}${T.narrow?' narrow':''}" id="t-${T.id}"${T.tbf?` style="flex:1 1 300px;min-width:0"`:T.narrow&&T.fill?` style="flex:${NC} 1 0;min-width:0"`:T.narrow?` style="width:${44+NC*54+34}px;flex:none"`:W&&W<=520&&!T.compact?` style="width:min(100%,${Math.max(W,T.w||300)}px)"`:''}><h3 class="tt ${T.c||''}">${ttl(T.t)}</h3>${szSw(T)}<p class="note">${o3&&T.id=='vo'?'Соперник открылся на 3bb (SB на 3.5bb), до тебя все Fold.':T.note}</p>${g}</section>`;
 }
