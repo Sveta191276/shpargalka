@@ -246,6 +246,7 @@ td.no{color:var(--soft);text-align:center;vertical-align:middle}
 .nh{font:600 16px Inter,sans-serif;line-height:1.5;display:block!important}
 .nh b,.md b,.cd b{font-weight:700}
 .sme{padding:1px 6px;border-radius:4px}
+.szp{all:unset;box-sizing:border-box;display:inline-block;text-align:center;min-width:52px;margin:2px 3px;padding:7px 14px;border-radius:20px;border:2px solid var(--oc);background:var(--oc);color:var(--ot);font:800 19px/1.1 Inter,sans-serif}button.szp{cursor:pointer}button.szp:focus-visible{outline:3px solid #111;outline-offset:2px}.szp.one{min-width:0;padding:3px 10px;font-size:17px}.szw.has button.szp{background:#fff;color:#111}.szw.has button.szp[aria-pressed=true]{background:var(--oc);color:var(--ot);border-color:#111}.szh{margin:14px 0 4px;font:600 16px Inter,sans-serif;color:var(--soft)}
 .mybadge{display:inline-block;font:700 18px "Inter Tight",Inter,sans-serif;padding:3px 10px;border-radius:6px}
 .opp.big{font:700 15px Inter,sans-serif;padding:4px 10px}
 .mini .md{color:var(--ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -294,7 +295,7 @@ td.no{color:var(--soft);text-align:center;vertical-align:middle}
 .grow .gs{display:flex;flex-direction:column;line-height:1.15}.grow .gs b{font:700 14px Inter,sans-serif}.grow .gs small{font-size:11px;color:var(--soft)}
 .grow .bar{height:18px;border-radius:3px;display:flex;overflow:hidden;background:var(--out)}
 .grow .bar b{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;color:#fff;font:700 11px Inter,sans-serif;text-shadow:0 0 2px rgba(0,0,0,.45)}
-.grow .gm{grid-column:1/-1;font-size:12px}
+.grow .gm{grid-column:1/-1;font-size:12px}.gmt{padding:6px 10px 10px}
 .grp.wide{grid-column:1/-1}.mtw{overflow-x:auto}
 table.mt{width:auto!important;border-collapse:collapse;font-size:12px;margin:6px 8px 8px}
 table.mt th{font-weight:600;padding:3px 6px;white-space:nowrap;text-align:center}table.mt tbody th{text-align:right;font:700 13px Inter,sans-serif}
@@ -657,9 +658,23 @@ function cgAligned(n){const G=cgroups(n);if(!G)return '';const p=parts(n)||[];co
   const used=new Set();const cells=p.map(x=>{const hasJ=p.some(z=>z[3]=='jam'||z[3]=='allin');const gs=G.filter(g=>!used.has(g)&&(g.k==x[3]||(g.k=='jam'&&x[3]=='allin')||(g.k=='jam'&&!hasJ&&/^\dbet/.test(x[3]))));gs.forEach(g=>used.add(g));return `<div class="alc" style="flex:${x[1]/t*100} 1 0">${gs.flatMap(g=>g.c).map(c=>`<i style="background:${c}"></i>`).join('')}</div>`;});
   const extra=G.filter(g=>!used.has(g)).map(g=>`<div class="alc alx"><b class="${g.k=='fold'?'fold':g.k=='call'?'call':'jam'}">${esc(g.l)}</b>${g.c.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`);
   return `<div class="alr">${cells.join('')}</div>${extra.length?`<div class="alr ext">${extra.join('')}</div>`:''}`;}
+// PK — мой 4bet, его Jam (замер пула 24.12: 119 Jam, 79 вскрытий). c — всегда, l — если первый Open с CO и позже
+const PK=[
+ {c:['#f08a24','#8fd14f'],k:['AA','KK','QQ','AKs'],l:[],rest:'fold'},
+ {c:['#8b5a2b','#3b82f6','#c8c8c8'],k:['AA','KK','QQ','AKs'],l:['JJ','AKo'],rest:'sol'},
+ {c:['#e03131','#8e44ad','#1f6b3a','#f2c200'],k:['AA','KK','QQ','JJ','AKs','AKo'],l:['TT'],rest:'sol'}];
+const CGALL=['#f08a24','#8b5a2b','#8fd14f','#3b82f6','#c8c8c8','#e03131','#8e44ad','#1f6b3a','#f2c200'];
+const isPk=n=>n.cat=='Против Jam'&&/^(O\d+_|B2_)?(UTG|HJ|CO|BTN|SB|BB)_(sq|cold|call_)?4bet[\d.]+_vs_jam_/.test(n.id)&&!(/cold4bet/.test(n.id)&&/3bet[\d.]+_\w+call$/.test(n.id));
+const isP4s=n=>n.cat=='Против 4bet'&&!n.cx&&/^4bet/.test(n.p.size)&&/^ты 3bet [\d.]+ · (Call|Fold) (UTG|HJ|CO|BTN|SB|BB)$/.test(n.p.line);
+const isPc=n=>['Против 4bet','Против 5bet','Против Jam'].includes(n.cat);
+const cgSig=n=>{const G=cgroups(n);return G?G.map(g=>g.l+':'+g.c.join()).join('|'):'';};
 function cgroups(n){const e=n.h[hand];if(!e||!e[0])return null;const G=new Map();const add=(l,k,cs)=>{if(!G.has(l))G.set(l,{l,k,c:[]});G.get(l).c.push(...cs);};
   if(n.pj){for(const g of PJ){const call=g.h.includes(hand)||(n.sq&&g.c.includes('#3b82f6')&&/^AK/.test(hand));add(call?'Call':'Fold',call?'call':'fold',g.c);}}
-  else if(n.p4){const p=parts(n)||[];const top=[...p].sort((a,b)=>b[1]-a[1])[0];const sl=top?top[0]:'Fold',sk=top?top[3]:'fold';
+  else if((n.st||100)==100&&!n.p5&&!n.p4&&isPk(n)){const p=parts(n)||[];const top=[...p].sort((a,b)=>b[1]-a[1])[0];const sl=top?top[0]:'Fold',sk=top?top[3]:'fold';
+    const O6=['UTG','HJ','CO','BTN','SB','BB'],late=Math.min(...[n.pos,n.p.opp,...(n.p.line.match(/\b(UTG|HJ|CO|BTN|SB|BB)\b/g)||[])].map(x=>O6.indexOf(x)).filter(x=>x>=0))>=2;
+    for(const g of PK){if(g.k.includes(hand)||(late&&g.l.includes(hand)))add('Call','call',g.c);else if(g.rest=='fold')add('Fold','fold',g.c);else add(sl,sk,g.c);}}
+  else if((n.st||100)==100&&!n.p5&&!n.p4&&!isP4s(n)&&isPc(n)){const p=parts(n)||[];const top=[...p].sort((a,b)=>b[1]-a[1])[0];if(!top)return null;add(top[0],top[3],n.cat=='Против 5bet'||top[1]>=90?CGALL:['#3b82f6','#c8c8c8']);}
+  else if(n.p4||((n.st||100)==100&&isP4s(n))){const p=parts(n)||[];const top=[...p].sort((a,b)=>b[1]-a[1])[0];const sl=top?top[0]:'Fold',sk=top?top[3]:'fold';
     const PO=['SB','BB','UTG','HJ','CO','BTN'],oop=PO.indexOf(n.pos)<PO.indexOf(n.p.opp);
     for(const g of P4){const J=oop&&g.jo?g.jo:g.j,K=oop&&g.ko?g.ko:g.k;if(J.includes(hand))add('Jam','jam',g.c);else if(K.includes(hand))add('Call','call',g.c);else if(g.rest=='fold')add('Fold','fold',g.c);else add(sl,sk,g.c);}}
   else if(n.p5){const p=parts(n)||[];const top=[...p].sort((a,b)=>b[1]-a[1])[0];const sl=top?top[0]:'Fold',sk=top?top[3]:'fold';
@@ -670,13 +685,27 @@ function cgHTML(n,big){const G=cgroups(n);if(!G)return '';const cls=k=>k=='call'
   return `<span class="cg${big?' big':''}">${G.map(g=>`<span class="cgi ${cls(g.k)}"><b>${esc(g.l)}</b>${g.c.map(x=>`<i style="background:${x}"></i>`).join('')}</span>`).join('')}</span>`;}
 function pjTable(c){if(!c.h[hand])return '';
   return `<div class="pj"><p class="pjh">Решение против Jam по цвету соперника · по пулу (у солвера Jam ~0%)</p>${PJ.map(g=>{const call=g.h.includes(hand);return `<div class="pjr"><span class="pjc">${g.c.map(x=>`<i style="background:${x}"></i>`).join('')}</span><span class="pjt"><b>${g.t}</b><small>${g.d}</small></span><span class="pja ${call?'call':'fold'}">${call?'Call':'Fold'}</span></div>`;}).join('')}<p class="pjh">TT — Fold против всех.</p></div>`;}
-function branch(c){
+let SELZ={};
+const szM=n=>shortDesc(n).match(/^(.* )([\d.]+)( → \w+)$/);
+const szL=v=>+v>=100?'Jam':v;
+const szK=n=>{const m=szM(n);return m?m[1]+'|'+m[3]+'|'+n.p.opp:null;};
+function hdr(c,g){
+  const m=szM(c);if(!m||!OC[c.p.opp])return `<div class="nh">${rdesc(shortDesc(c),c.pos)}</div>`;
+  const st=`--oc:${OC[c.p.opp]};--ot:${c.p.opp=='BB'?'#1d1a0a':'#fff'}`,k=szK(c);
+  const z=g&&g.length>1?g.map(n=>`<button class="szp" data-szk="${esc(k)}" data-szi="${n.i}" aria-pressed="${SELZ[k]===n.i}">${esc(szL(szM(n)[2]))}</button>`).join(''):`<span class="szp one">${esc(szL(m[2]))}</span>`;
+  return `<div class="nh"><span class="szw${g&&g.length>1&&SELZ[k]!=null?' has':''}" style="${st}">${rdesc(m[1].trim(),c.pos)} ${z}</span>${rdesc(m[3],c.pos)}</div>`;}
+function curHTML(){
+  const G=new Map();CUR.forEach((n,i)=>{const k=szK(n)||'#'+i;G.has(k)?G.get(k).push(n):G.set(k,[n]);});
+  return [...G].map(([k,g])=>{if(g.length<2)return branch(g[0]);
+    g.sort((a,b)=>szM(a)[2]-szM(b)[2]);const s=g.find(n=>n.i===SELZ[k]);
+    return s?branch(s,g):`<div class="node">${hdr(g[0],g)}<p class="szh">Нажми размер, который поставил ${esc(g[0].p.opp)}</p></div>`;}).join('');}
+function branch(c,g){
   const p=parts(c);
-  if(!p)return `<div class="node"><div class="nh">${rdesc(shortDesc(c),c.pos)}</div><p class="dim">Рука сюда не доходит — сброшена раньше.</p></div>`;
+  if(!p)return `<div class="node">${hdr(c,g)}<p class="dim">Рука сюда не доходит — сброшена раньше.</p></div>`;
   const acts=[...p].filter(x=>x[3]!='fold').sort((a,b)=>b[1]-a[1]);
   const fold=p.find(x=>x[3]=='fold');
-  if(c.pj)return `<div class="node"><div class="nh">${rdesc(shortDesc(c),c.pos)}</div><div class="bigbar">${barOf(c)}</div>${cgAligned(c)}<p class="dim small">${c.sq?'Jam на твой сквиз — по пулу: он шире, чем на обычный 3bet, поэтому AK против синего и без цвета — Call.':'Jam соперника — по пулу (у солвера ~0%).'} Полоса — против синего и без цвета.</p></div>`;
-  let h=`<div class="node"><div class="nh">${rdesc(shortDesc(c),c.pos)}</div>${(c.p4||c.p5)?`<div class="bigbar">${barOf(c)}</div>${cgAligned(c)}`:barOf(c)}`;
+  if(c.pj)return `<div class="node">${hdr(c,g)}<div class="bigbar">${barOf(c)}</div>${cgAligned(c)}<p class="dim small">${c.sq?'Jam на твой сквиз — по пулу: он шире, чем на обычный 3bet, поэтому AK против синего и без цвета — Call.':'Jam соперника — по пулу (у солвера ~0%).'} Полоса — против синего и без цвета.</p></div>`;
+  let h=`<div class="node">${hdr(c,g)}${cgroups(c)?`<div class="bigbar">${barOf(c)}</div>${cgAligned(c)}`:barOf(c)}`;
   if(!acts.length)h+=`<p class="endl">Только Fold.</p>`;
   const hasNx=x=>x[3]!='allin'&&x[3]!='jam'&&nextNodes(c,x[3]).length>0;const _rz=k=>/bet/.test(k),_mx=Math.max(0,...acts.filter(x=>_rz(x[3])).map(x=>x[1]));const acts2=acts.filter(hasNx).filter(x=>!_rz(x[3])||x[1]>=15||x[1]==_mx);
   const _main=acts2.find(x=>_rz(x[3])&&x[1]==_mx);const oth=_main?actions(c).filter(k=>/^\dbet[\d.]+$/.test(k)&&!acts2.some(x=>x[3]==k)).map(k=>[label(k),(acts.find(x=>x[3]==k)||[0,0])[1],colour(k,actions(c)),k,1]).sort((a,b)=>parseFloat(a[3].slice(4))-parseFloat(b[3].slice(4))):[];
@@ -707,15 +736,16 @@ function groupNx(c,x,nx){
   const G2=new Map();
   for(const n of nx){if(!parts(n))continue;const r=rowInfo(n);if(!G2.has(r.g))G2.set(r.g,{r,rows:[]});G2.get(r.g).rows.push([n,r]);}
   const topOf=n=>{const p=parts(n);if(!p)return 'out';const t=[...p].sort((a,b)=>b[1]-a[1])[0];return t[1]>=97?t[0]:null;};
+  const topU=n=>{const p=parts(n);if(!p)return 'out';const t=[...p].sort((a,b)=>b[1]-a[1])[0];return t[1]>=(t[3]=='fold'?90:97)?t[0]:null;};
   const uni=new Map(),rest=[];
-  for(const g of G2.values()){const tops=new Set(g.rows.map(([n])=>topOf(n)));const t=[...tops][0];
-    const pk=new Set(g.rows.map(([n])=>(n.pj?1:0)+'|'+(n.sq?1:0)));if(tops.size==1&&pk.size==1&&t&&t!='out'){const k=g.r.lvlName+'|'+t+'|'+[...pk][0];if(!uni.has(k))uni.set(k,{lvl:g.r.lvlName,act:t,gs:[]});uni.get(k).gs.push(g);}else rest.push(g);}
+  for(const g of G2.values()){const tops=new Set(g.rows.map(([n])=>topU(n)));const t=[...tops][0];
+    const pk=new Set(g.rows.map(([n])=>cgSig(n)));if(tops.size==1&&pk.size==1&&t&&t!='out'){const k=g.r.lvlName+'|'+t+'|'+[...pk][0];if(!uni.has(k))uni.set(k,{lvl:g.r.lvlName,act:t,gs:[]});uni.get(k).gs.push(g);}else rest.push(g);}
   const okey=(opp,lvl)=>{const si=SEATS.indexOf(String(opp).split(' ')[0]);const l=String(lvl||'');return (si<0?99:si)*100+(/jam/i.test(l)||/jam/i.test(String(opp))?90:/5bet/i.test(l)?50:/4bet|холод/i.test(l)?40:/sq|3bet/i.test(l)?30:/call/i.test(l)?10:20);};
   const sumH=[...uni.values()].map(u=>{const _k=okey(u.gs[0].r.opp,u.lvl);const nums=u.gs.flatMap(g=>g.rows.map(([n,ri])=>ri)).sort((a,b)=>a.num-b.num);
     const rng=nums[0].size==nums[nums.length-1].size?nums[0].size:nums[0].size+'–'+nums[nums.length-1].size;
     const n0=u.gs[0].rows[0][0];const col=(parts(n0)||[]).find(z=>z[0]==u.act);
     const _pre=[...new Set(u.gs.flatMap(g=>g.rows.map(([n,ri])=>ri.pre)).filter(Boolean).map(t=>t.split(' ')[0]))];
-    return [_k,`<div class="grp sum"><div class="gh">${u.gs.map(g=>`<span class="opp big"${seatSt(g.r.opp)}>${esc(g.r.opp)}</span>`).join('')}<span class="gl">${esc(u.lvl)}</span>${_pre.length?`<span class="gc">после 3bet ${rdesc(_pre.join(', '),c.pos)}</span>`:''}</div><div class="srow"><b>${esc(rng)}</b><span class="sbar" style="background:${col?col[2]:'var(--fold)'}">${esc(u.act)}${nums.length>1?' — на любой размер':''}</span></div>${(n0.p4||n0.pj||n0.p5)?`<div class="gm">${cgHTML(n0)}</div>`:''}</div>`];});
+    return [_k,`<div class="grp sum"><div class="gh">${u.gs.map(g=>`<span class="opp big"${seatSt(g.r.opp)}>${esc(g.r.opp)}</span>`).join('')}<span class="gl">${esc(u.lvl)}</span>${_pre.length?`<span class="gc">после 3bet ${rdesc(_pre.join(', '),c.pos)}</span>`:''}</div><div class="srow"><b>${esc(rng)}</b><span class="sbar" style="background:${col?col[2]:'var(--fold)'}">${esc(u.act)}${nums.length>1?' — на любой размер':''}</span></div>${cgroups(n0)?`<div class="gm">${cgHTML(n0)}</div>`:''}</div>`];});
   const restH=rest.map(({r,rows})=>[okey(r.opp,r.lvlName),(()=>{
     const cnt={};rows.forEach(([n,ri])=>ri.cond.forEach(t=>cnt[t]=(cnt[t]||0)+1));
     const common=rows.length>1?Object.keys(cnt).filter(t=>cnt[t]==rows.length):[];
@@ -725,26 +755,27 @@ function groupNx(c,x,nx){
       const oi=t=>SEATS.indexOf(t.split(' ')[0])*1000+(t.endsWith('Jam')?999:parseFloat(t.split(' ').pop())||0)+(/Call/.test(t)?1:0);
       pres.sort((p,q)=>oi(p)-oi(q));
       const sizes=[...new Map(rows.map(([n,ri])=>[ri.size,ri.num])).entries()].sort((p,q)=>p[1]-q[1]).map(z=>z[0]);
+      const oneS=new Set(rows.filter(([n])=>parts(n)).map(([n])=>cgSig(n))).size==1;
       const cell=(n,ri)=>{const cd=childDesc(c,x[0],n);DESC[n.i+'|'+c.i+'|'+x[3]]=cd;const p=parts(n);
         if(!p)return `<button class="mc out" data-p="${c.i}" data-k="${x[3]}" data-nx="${n.i}" title="${esc(cd)}">—</button>`;
         const t=p.reduce((a,z)=>a+z[1],0)||1,top=[...p].sort((u,v)=>v[1]-u[1])[0];
-        return `<button class="mc" data-p="${c.i}" data-k="${x[3]}" data-nx="${n.i}" title="${esc(cd)}"><span class="mcb">${p.map(z=>`<b style="width:${z[1]/t*100}%;background:${z[2]}"></b>`).join('')}</span><em>${esc(top[0])} <small>${Math.round(top[1])}%</small></em></button>${n.pj?`<div class="gm">${cgHTML(n)}</div>`:''}`;};
+        return `<button class="mc" data-p="${c.i}" data-k="${x[3]}" data-nx="${n.i}" title="${esc(cd)}"><span class="mcb">${p.map(z=>`<b style="width:${z[1]/t*100}%;background:${z[2]}"></b>`).join('')}</span><em>${esc(top[0])} <small>${Math.round(top[1])}%</small></em></button>${!oneS&&cgroups(n)?`<div class="gm">${cgHTML(n)}</div>`:''}`;};
       return `<div class="grp${pres.length>2?' wide':''}"><div class="gh"><span class="opp big"${seatSt(r.opp)}>${esc(r.opp)} ${esc(r.lvlName)}</span>${common.length?`<span class="gc">${rdesc(common.join(' · '),c.pos)}</span>`:''}</div><div class="mtw"><table class="mt"><thead><tr><th></th>${pres.map(q=>`<th>${rdesc(q.replace(/ (3bet|Sq|холодный 4bet) /,' '),c.pos)}</th>`).join('')}</tr></thead><tbody>`+
-        sizes.map(z=>`<tr><th>${esc(z)}</th>${pres.map(q=>{const f=rows.find(([n,ri])=>ri.size==z&&ck(ri)==q);return `<td>${f?cell(f[0],f[1]):''}</td>`;}).join('')}</tr>`).join('')+'</tbody></table></div></div>';
+        sizes.map(z=>`<tr><th>${esc(z)}</th>${pres.map(q=>{const f=rows.find(([n,ri])=>ri.size==z&&ck(ri)==q);return `<td>${f?cell(f[0],f[1]):''}</td>`;}).join('')}</tr>`).join('')+'</tbody></table></div>'+(oneS&&cgroups(rows[0][0])?`<div class="gm gmt">${cgHTML(rows[0][0])}</div>`:'')+'</div>';
     }
     return `<div class="grp"><div class="gh"><span class="opp big"${seatSt(r.opp)}>${esc(r.opp)} ${esc(r.lvlName)}</span>${common.length?`<span class="gc">${rdesc(common.join(' · '),c.pos)}</span>`:''}</div>`+
-      (()=>{const out=[],byT=new Map();for(const rw of rows){const t=topOf(rw[0]),ck2=rw[1].cond.filter(z=>!common.includes(z)).join();
+      (()=>{const out=[],byT=new Map();for(const rw of rows){const _t=topOf(rw[0]),t=_t&&_t+'|'+cgSig(rw[0]),ck2=rw[1].cond.filter(z=>!common.includes(z)).join();
           if(t&&byT.has(t)){const L=byT.get(t);L.sz.push(rw[1]);if(L.ck!==ck2)L.ck=null;continue;}const o={rw,t,ck:ck2,sz:[rw[1]]};if(t)byT.set(t,o);out.push(o);}
         return out;})().map(({rw:[n,ri],sz,ck})=>{const cd=childDesc(c,x[0],n);DESC[n.i+'|'+c.i+'|'+x[3]]=cd;const cond=ck===null?[]:ri.cond.filter(t=>!common.includes(t));
         const nj=[...new Set(sz.filter(z=>z.size!='Jam').sort((a,b)=>a.num-b.num).map(z=>z.size))],hj=sz.some(z=>z.size=='Jam');const lab=(nj.length?(nj.length==1?nj[0]:nj[0]+'–'+nj[nj.length-1]):'')+(hj?(nj.length?', Jam':'Jam'):'');
-        return `<button class="grow" data-p="${c.i}" data-k="${x[3]}" data-nx="${n.i}" title="${esc(cd)}"><span class="gs"><b>${esc(lab)}</b>${cond.length?`<small>${rdesc(cond.join(' · '),c.pos)}</small>`:''}</span>${barOf(n)}${(n.p4||n.pj||n.p5)?`<span class="gm">${cgHTML(n)}</span>`:''}</button>`;}).join('')+'</div>';
+        return `<button class="grow" data-p="${c.i}" data-k="${x[3]}" data-nx="${n.i}" title="${esc(cd)}"><span class="gs"><b>${esc(lab)}</b>${cond.length?`<small>${rdesc(cond.join(' · '),c.pos)}</small>`:''}</span>${barOf(n)}${cgroups(n)?`<span class="gm">${cgHTML(n)}</span>`:''}</button>`;}).join('')+'</div>';
   })()]);
   return '<div class="gx">'+[...sumH,...restH].sort((p,q)=>p[0]-q[0]).map(z=>z[1]).join('')+'</div>';
 }
 function lineView(){
   $('#vline').innerHTML=`<div class="hhead"><button class="back" id="toHand">← Таблицы ${esc(hand)}</button><div class="hh"><h2>${esc(hand)}</h2><p>${esc(TITLE)}</p></div></div>
   ${LINE.length?`<ol class="crumbs">${LINE.map((st,j)=>`<li><button class="crumb" data-back="${j}">${stepName(st)}</button></li>`).join('')}</ol>`:''}
-  ${CUR.map(branch).join('')}`;
+  ${curHTML()}`;
 }
 function ttl(t){return t.split(' – ').map(seg=>seg.replace(/(^|→ )(Я(?: [^→]*)?)/g,(m,a,b)=>a+'<span class="me2">'+esc(b.trim())+'</span> ').trim()).join(' – ');}
 function colPairs(n){
@@ -833,10 +864,11 @@ document.addEventListener('click',ev=>{
   const md=ev.target.closest('[data-mode]');if(md){location.hash=hand+(md.dataset.mode=='d'?'~d':'');return;}
   if(ev.target.closest('#back')){if(history.length>1&&document.referrer!==undefined){location.hash='';}return;}
   const bn=ev.target.closest('.bnav button');if(bn){const nd=bn.closest('.node');nd.querySelectorAll('.bnav button').forEach(b=>b.setAttribute('aria-pressed',b===bn));nd.querySelectorAll(':scope>.br').forEach(b=>b.hidden=bn.dataset.f?b.dataset.k!==bn.dataset.f:b.dataset.o=='1');return;}
-  const mi=ev.target.closest('.mini,.grow,.mc');if(mi){const ch=NODE(+mi.dataset.nx);ch._desc=DESC[mi.dataset.nx+'|'+mi.dataset.p+'|'+mi.dataset.k];LINE.push({i:+mi.dataset.p,k:mi.dataset.k});CUR=[ch];lineView();scrollTo(0,0);return;}
-  const cb=ev.target.closest('[data-back]');if(cb){const j=+cb.dataset.back;CUR=[NODE(LINE[j].i)];LINE=LINE.slice(0,j);lineView();return;}
+  const zp=ev.target.closest('[data-szi]');if(zp){SELZ[zp.dataset.szk]=+zp.dataset.szi;const y=scrollY;lineView();scrollTo(0,y);return;}
+  const mi=ev.target.closest('.mini,.grow,.mc');if(mi){const ch=NODE(+mi.dataset.nx);ch._desc=DESC[mi.dataset.nx+'|'+mi.dataset.p+'|'+mi.dataset.k];LINE.push({i:+mi.dataset.p,k:mi.dataset.k,cur:CUR});CUR=[ch];lineView();scrollTo(0,0);return;}
+  const cb=ev.target.closest('[data-back]');if(cb){const j=+cb.dataset.back;CUR=LINE[j].cur||[NODE(LINE[j].i)];LINE=LINE.slice(0,j);lineView();return;}
   if(ev.target.closest('#toHand')){$('#vline').hidden=true;$('#vhand').hidden=false;return;}
-  const t=ev.target.closest('.tile');if(t){LINE=[];N.forEach(n=>delete n._desc);CUR=CELLS[+t.dataset.c];TITLE=t.closest('.pn').querySelector('h3').textContent;showLine();return;}
+  const t=ev.target.closest('.tile');if(t){LINE=[];SELZ={};N.forEach(n=>delete n._desc);CUR=CELLS[+t.dataset.c];TITLE=t.closest('.pn').querySelector('h3').textContent;showLine();return;}
   const j=ev.target.closest('[data-j]');if(j){const t=document.getElementById('t-'+j.dataset.j);t&&t.scrollIntoView({behavior:'smooth'});}
 });
 const STACKS=[['40','40bb · 2x'],['40x','40bb · 2.25x'],['100','100bb'],['150','150bb'],['200','200bb'],['300','300bb']];
