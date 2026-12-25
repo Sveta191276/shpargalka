@@ -296,7 +296,7 @@ td.no{color:var(--soft);text-align:center;vertical-align:middle}
 .grow .bar{height:18px;border-radius:3px;display:flex;overflow:hidden;background:var(--out)}
 .grow .bar b{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;color:#fff;font:700 11px Inter,sans-serif;text-shadow:0 0 2px rgba(0,0,0,.45)}
 .grow .gm{grid-column:1/-1;font-size:12px}.gmt{padding:6px 10px 10px}
-.extile{outline:3px solid #f2c200;outline-offset:-3px}.exb{display:flex;flex-direction:column;gap:3px;margin:8px 0 10px;padding:10px 14px;border-radius:8px;border:2px solid #f2c200;background:color-mix(in srgb,#f2c200 14%,var(--bg))}.exb b{font:800 17px Inter,sans-serif}.exb span{font-size:14px}
+.extile .sq::after{content:'';position:absolute;inset:0;border:3px solid #f2c200;border-radius:4px;pointer-events:none}.exb{display:flex;flex-direction:column;gap:3px;margin:8px 0 10px;padding:10px 14px;border-radius:8px;border:2px solid #f2c200;background:color-mix(in srgb,#f2c200 14%,var(--bg))}.exb b{font:800 17px Inter,sans-serif}.exb span{font-size:14px}
 .grp.wide{grid-column:1/-1}.mtw{overflow-x:auto}
 table.mt{width:auto!important;border-collapse:collapse;font-size:12px;margin:6px 8px 8px}
 table.mt th{font-weight:600;padding:3px 6px;white-space:nowrap;text-align:center}table.mt tbody th{text-align:right;font:700 13px Inter,sans-serif}
@@ -541,8 +541,12 @@ const lastNum=s=>{const m=String(s).match(/([\d.]+)(?!.*\d)/);return m?m[1]:'';}
 let CELLS=[];
 // линии по замеру пула (Света 24.12): узел -> руки
 const EXP={B2_BB_vs_open_BTN:['AJo','ATs','ATo','A9s','A8s','KQo','KJs','KTs']};
+// SB Open -> BB 3bet от 9bb: BB сбрасывает на 4bet 38% при нужных 62% — блеф-4bet не делаем
+const isSbF=n=>{const m=n&&(n.st||100)==100&&n.id.match(/^(?:O\d+_|B2_)?SB_vs_3bet([\d.]+)_BB$/);return !!(m&&+m[1]>=9&&+m[1]<100);};
+const sbFold=n=>isSbF(n)&&(hand=='ATo'||hand=='KJo');
 const isEx=n=>!!(n&&EXP[n.id]&&EXP[n.id].includes(hand));
 function cellTile(ns,T){
+  if(ns.some(sbFold)){const i=CELLS.push(ns)-1,all=ns.every(n=>!n.h[hand]||sbFold(n));return `<button class="tile extile" data-c="${i}" title="По замеру пула: Fold против 3bet от 9bb"><span class="sq"><b style="width:100%;background:var(--fold)"></b><em>Fold<small>★ ${all?'пул':'от 9bb'}</small></em></span></button>`;}
   if(ns.length==1&&isEx(ns[0])){const i=CELLS.push(ns)-1;return `<button class="tile extile" data-c="${i}" title="По замеру пула: 3bet 10 вместо Call"><span class="sq"><b style="width:100%;background:hsl(357 72% 52%)"></b><em>3bet 10<small>★ пул</small></em></span></button>`;}
   const i=CELLS.push(ns)-1;const gs=ns.map(grp).filter(Boolean);
   if(!gs.length)return `<button class="tile out" data-c="${i}"><span class="sq"><em>—</em></span></button>`;
@@ -708,7 +712,7 @@ function branch(c,g){
   const p=parts(c);
   if(!p)return `<div class="node">${hdr(c,g)}<p class="dim">Рука сюда не доходит — сброшена раньше.</p></div>`;
   const acts=[...p].filter(x=>x[3]!='fold').sort((a,b)=>b[1]-a[1]);
-  const exh=isEx(c)?`<div class="exb"><b>★ По пулу: 3bet 10 вместо Call</b><span>BTN сбрасывает 66% (солвер ждёт 60%). На его 4bet — Fold${hand=='KJs'?', кроме маленького 4bet 20: Call':''}. На Jam — Fold. Полоса ниже — солвер.</span></div>`:'';
+  const exh=isEx(c)?`<div class="exb"><b>★ По пулу: 3bet 10 вместо Call</b><span>BTN сбрасывает 66% (солвер ждёт 60%). На его 4bet — Fold${hand=='KJs'?', кроме маленького 4bet 20: Call':''}. На Jam — Fold. Полоса ниже — солвер.</span></div>`:sbFold(c)?`<div class="exb"><b>★ По пулу: Fold</b><span>4bet здесь был бы блефом: BB сбрасывает на него только 38%, нужно около 62%. Полоса ниже — солвер.</span></div>`:isSbF(c)&&hand=='AJo'&&!(c.h[hand]&&c.h[hand][1].call)?`<div class="exb"><b>★ 4bet или Fold, Call нет</b><span>BB сбрасывает на 4bet только 38%, поэтому 4bet ради вэлью. Полоса ниже — солвер.</span></div>`:'';
   const fold=p.find(x=>x[3]=='fold');
   if(c.pj)return `<div class="node">${hdr(c,g)}<div class="bigbar">${barOf(c)}</div>${cgAligned(c)}<p class="dim small">${c.sq?'Jam на твой сквиз — по пулу: он шире, чем на обычный 3bet, поэтому AK против синего и без цвета — Call.':'Jam соперника — по пулу (у солвера ~0%).'} Полоса — против синего и без цвета.</p></div>`;
   let h=`<div class="node">${hdr(c,g)}${exh}${cgroups(c)?`<div class="bigbar">${barOf(c)}</div>${cgAligned(c)}`:barOf(c)}`;
