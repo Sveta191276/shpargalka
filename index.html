@@ -912,7 +912,7 @@ function handView(){CELLS=[];
 let SCGO='';
 function scenView(){
   const shown=TABLES.filter(T=>T.m==MODE&&(T.id!='open'||isT())&&N.some(n=>n.cat==T.cat&&(!T.f||T.f(n))));
-  const rs=[1,2,2.5,3,4,5,6,7,7.2,7.5],out=[];
+  const rs=[2,2.5,3,4,5,6,7,7.2,7.5],out=[];
   for(const T of rs.flatMap(r=>shown.filter(T=>T.r==r))){
     CELLS=[];const html=table(T);if(!html)continue;const h3=(html.match(/<h3[\s\S]*?<\/h3>/)||[''])[0].replace(/class="tt ?(\w*)"/,'class="tt sc-$1"');if(!CELLS.length)continue;
     const av={raise:0,jam:0,call:0,fold:0};let k=0;
@@ -926,7 +926,7 @@ function scenView(){
     out.push(play?`<button class="sci on" data-scgo="${T.id}">${h3}${bar}</button>`:`<div class="sci off">${h3}${bar}</div>`);
   }
   CELLS=[];
-  $('#vhand').innerHTML=`<div class="hhead"><div class="hh"><div class="hlr"><button class="back" data-scen="0">← Таблицы ${hand}</button><h2>${hand}</h2></div></div><div class="hside"><div class="modes"><button class="chip" data-smode="o" aria-pressed="${MODE=='o'}">Я открываю — мне отвечают</button><button class="chip" data-smode="d" aria-pressed="${MODE=='d'}">Я отвечаю на Open</button></div></div></div><div class="scl">${out.join('')||'<p class="hint">На этом стеке таблиц нет.</p>'}</div><p class="hint">Полоска — среднее по всем местам таблицы. Серое название — везде Fold или рука не доходит.</p>`;
+  $('#vhand').innerHTML=`<div class="hhead"><div class="hh"><div class="hlr"><button class="back" data-scen="0">← Таблицы ${hand}</button><h2>${hand}</h2></div></div><div class="hside"><div class="modes"><button class="chip" data-smode="o" aria-pressed="${MODE=='o'}">Я открываю — мне отвечают</button><button class="chip" data-smode="d" aria-pressed="${MODE=='d'}">Я отвечаю на Open</button></div></div></div><div class="scl">${out.join('')||'<p class="hint">На этом стеке нет таблиц, где в раздаче трое и больше.</p>'}</div><p class="hint">Здесь только раздачи, где вошли трое и больше. Полоска — среднее по всем местам таблицы. Серое название — везде Fold или рука не доходит.</p>`;
 }
 function route(){
   const HM=location.hash=='#games';document.body.classList.toggle('ghome',HM);$('#vgames').hidden=!HM;if(HM){gamesView();['#vchart','#vhand','#vline'].forEach(x=>$(x).hidden=true);return;}
